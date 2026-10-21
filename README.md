@@ -8,7 +8,8 @@ em eventos, reuniões, projetos e iniciativas da comunidade Área 51.
 - **Frontend:** React 18 + TypeScript + Vite + Tailwind CSS v4
 - **Backend/DB/Auth:** Supabase (PostgreSQL + Auth + Row Level Security + RPCs seguras)
 - **Testes:** Vitest (lógica) + suíte SQL de regras críticas no banco
-- **Hospedagem prevista:** Vercel (plano gratuito)
+- **Hospedagem:** Vercel (plano gratuito) — **https://passaporte-area-51.vercel.app**
+- **Repositório:** GitHub (privado) — https://github.com/oenzoalmeida/passaporte-area-51
 
 ## Funcionalidades
 
