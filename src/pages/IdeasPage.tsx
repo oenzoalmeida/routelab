@@ -4,8 +4,10 @@ import { useAuth } from '../context/AuthContext';
 import type { Idea, IdeaStage } from '../lib/types';
 import { canMoveIdea, IDEA_STAGES } from '../lib/utils';
 import { Alert, Button, Card, Input, Spinner, Textarea } from '../components/ui';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function IdeasPage() {
+  usePageTitle('Ideias');
   const { profile, role } = useAuth();
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [error, setError] = useState<string | null>(null);

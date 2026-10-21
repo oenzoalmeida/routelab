@@ -3,8 +3,10 @@ import { supabase } from '../lib/supabase';
 import type { Event, Registration } from '../lib/types';
 import { formatDateTime } from '../lib/utils';
 import { Alert, Button, Card, Input, Spinner } from '../components/ui';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function OrganizerPage() {
+  usePageTitle('Organização');
   const [myEvents, setMyEvents] = useState<Event[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [attendees, setAttendees] = useState<Registration[] | null>(null);

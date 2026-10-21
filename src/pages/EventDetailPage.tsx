@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import type { Event, Registration } from '../lib/types';
 import { formatDateTime, googleCalendarUrl } from '../lib/utils';
 import { Alert, Badge, Button, Card, Spinner } from '../components/ui';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -62,6 +63,8 @@ export default function EventDetailPage() {
     await load();
     setBusy(false);
   }
+
+  usePageTitle(event?.title);
 
   if (loading) return <Spinner />;
   if (!event) return <Alert kind="error">Evento não encontrado.</Alert>;

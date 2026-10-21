@@ -23,7 +23,7 @@ export default function Layout() {
             <span>Passaporte <span className="text-accent">Área 51</span></span>
           </NavLink>
           {profile && (
-            <nav className="flex flex-1 flex-wrap items-center gap-1">
+            <nav aria-label="Navegação principal" className="flex flex-1 flex-wrap items-center gap-1">
               <NavLink to="/eventos" className={link}>Eventos</NavLink>
               <NavLink to="/passaporte" className={link}>Passaporte</NavLink>
               <NavLink to="/ideias" className={link}>Ideias</NavLink>
