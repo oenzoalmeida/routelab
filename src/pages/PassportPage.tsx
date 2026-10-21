@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import type { Registration, Stamp } from '../lib/types';
 import { formatDateTime } from '../lib/utils';
 import { Alert, Card, Spinner, StampIcon } from '../components/ui';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function PassportPage() {
+  usePageTitle('Meu passaporte');
   const { profile } = useAuth();
   const [stamps, setStamps] = useState<Stamp[] | null>(null);
   const [history, setHistory] = useState<Registration[] | null>(null);
@@ -77,7 +80,7 @@ export default function PassportPage() {
       <section>
         <h2 className="mb-3 text-lg font-semibold">Histórico de inscrições</h2>
         {!history || history.length === 0 ? (
-          <Alert kind="info">Nenhuma inscrição ainda. Explore os <a className="underline" href="/eventos">eventos</a>.</Alert>
+          <Alert kind="info">Nenhuma inscrição ainda. Explore os <Link className="underline" to="/eventos">eventos</Link>.</Alert>
         ) : (
           <div className="space-y-2">
             {history.map((r) => (

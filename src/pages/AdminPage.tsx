@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import type { Profile, Stamp, UserRole } from '../lib/types';
 import { formatDateTime, STAMP_LABELS } from '../lib/utils';
 import { Alert, Button, Card, Spinner } from '../components/ui';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 interface Metrics {
   participants: number;
@@ -22,6 +23,7 @@ async function count(table: string, filters: Record<string, string> = {}): Promi
 }
 
 export default function AdminPage() {
+  usePageTitle('Administração');
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [profiles, setProfiles] = useState<Profile[] | null>(null);
   const [stamps, setStamps] = useState<Stamp[] | null>(null);

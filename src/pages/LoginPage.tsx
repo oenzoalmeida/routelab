@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Alert, Button, Card, Input } from '../components/ui';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function LoginPage() {
+  usePageTitle('Entrar');
   const { signIn, signUp } = useAuth();
   const nav = useNavigate();
   const [mode, setMode] = useState<'entrar' | 'criar'>('entrar');

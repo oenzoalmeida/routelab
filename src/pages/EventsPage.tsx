@@ -4,8 +4,10 @@ import { supabase } from '../lib/supabase';
 import type { Event } from '../lib/types';
 import { formatDateTime } from '../lib/utils';
 import { Alert, Badge, Card, Spinner } from '../components/ui';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function EventsPage() {
+  usePageTitle('Eventos');
   const [events, setEvents] = useState<Event[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
