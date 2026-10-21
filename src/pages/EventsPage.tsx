@@ -1,16 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listEvents } from '../lib/db';
-import type { AppEvent } from '../lib/types';
+import { supabase } from '../lib/supabase';
+import type { Event } from '../lib/types';
 import { formatDateTime } from '../lib/utils';
 import { Alert, Badge, Card, Spinner } from '../components/ui';
 
 export default function EventsPage() {
-  const [events, setEvents] = useState<AppEvent[] | null>(null);
+  const [events, setEvents] = useState<Event[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    listEvents().then(setEvents).catch((e) => setError(e.message));
+    supabase
+      .from('events')
+      .select('id, title, description, starts_at, location, organizer_id, capacity, status, organizer:profiles!events_organizer_id_fkey(display_name)')
+      .neq('status', 'rascunho')
+      .order('starts_at', { ascending: true })
+      .then(({ data, error }) => {
+        if (error) setError(error.message);
+        else setEvents(data as unknown as Event[]);
+      });
   }, []);
 
   if (error) return <Alert kind="error">{error}</Alert>;
@@ -33,9 +41,9 @@ export default function EventsPage() {
               </div>
               <p className="text-sm text-ink/70 line-clamp-2">{ev.description}</p>
               <div className="mt-4 space-y-1 text-xs text-ink/50">
-                <div>📅 {formatDateTime(ev.startsAt)}</div>
+                <div>📅 {formatDateTime(ev.starts_at)}</div>
                 <div>📍 {ev.location || 'Local a definir'}</div>
-                <div>🎟️ {ev.capacity} vagas</div>
+                <div>👤 {ev.organizer?.display_name ?? 'Organizador'} · {ev.capacity} vagas</div>
               </div>
             </Card>
           </Link>

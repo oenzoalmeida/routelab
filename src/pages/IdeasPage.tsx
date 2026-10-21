@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { createIdea, listIdeas, moveIdea } from '../lib/db';
 import type { Idea, IdeaStage } from '../lib/types';
 import { canMoveIdea, IDEA_STAGES } from '../lib/utils';
 import { Alert, Button, Card, Input, Spinner, Textarea } from '../components/ui';
@@ -14,30 +14,32 @@ export default function IdeasPage() {
   const [busy, setBusy] = useState(false);
 
   async function load() {
-    try {
-      setIdeas(await listIdeas());
-    } catch (e) { setError((e as Error).message); }
+    const { data, error } = await supabase
+      .from('ideas')
+      .select('id, title, description, author_id, stage, created_at, author:profiles!ideas_author_id_fkey(display_name)')
+      .order('created_at', { ascending: false });
+    if (error) setError(error.message);
+    setIdeas(data as unknown as Idea[]);
   }
 
   useEffect(() => { void load(); }, []);
 
-  async function submit(e: React.FormEvent) {
+  async function createIdea(e: React.FormEvent) {
     e.preventDefault();
+    if (!profile) return;
     setBusy(true); setError(null);
-    try {
-      await createIdea(title, description);
-      setTitle(''); setDescription('');
-      await load();
-    } catch (err) { setError((err as Error).message); }
+    const { error: insertError } = await supabase
+      .from('ideas')
+      .insert({ title, description, author_id: profile.id });
+    if (insertError) setError(insertError.message);
+    else { setTitle(''); setDescription(''); await load(); }
     setBusy(false);
   }
 
   async function move(idea: Idea, stage: IdeaStage) {
-    setError(null);
-    try {
-      await moveIdea(idea.id, stage);
-      await load();
-    } catch (e) { setError((e as Error).message); }
+    const { error: rpcError } = await supabase.rpc('move_idea', { p_idea_id: idea.id, p_stage: stage });
+    setError(rpcError?.message ?? null);
+    await load();
   }
 
   if (!ideas) return error ? <Alert kind="error">{error}</Alert> : <Spinner />;
@@ -53,7 +55,7 @@ export default function IdeasPage() {
 
       <Card className="mb-6">
         <h2 className="mb-3 font-semibold">Nova ideia</h2>
-        <form onSubmit={submit} className="space-y-3">
+        <form onSubmit={createIdea} className="space-y-3">
           <Input placeholder="Título" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} />
           <Textarea placeholder="Descreva sua ideia…" rows={3} value={description}
             onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
@@ -71,9 +73,10 @@ export default function IdeasPage() {
                 <Card key={idea.id} className="p-3">
                   <p className="font-medium leading-snug">{idea.title}</p>
                   <p className="mt-1 text-xs text-ink/60 line-clamp-3">{idea.description}</p>
+                  <p className="mt-2 text-[11px] text-ink/40">por {idea.author?.display_name ?? '—'}</p>
                   <div className="mt-2 flex flex-wrap gap-1">
                     {IDEA_STAGES.filter((s) => s.key !== idea.stage)
-                      .filter((s) => canMoveIdea(role ?? 'participante', idea.authorId === profile?.id, s.key))
+                      .filter((s) => canMoveIdea(role ?? 'participante', idea.author_id === profile?.id, s.key))
                       .map((s) => (
                         <button
                           key={s.key}
@@ -95,7 +98,7 @@ export default function IdeasPage() {
       </div>
       {isOrganizer && (
         <p className="mt-4 text-xs text-ink/40">
-          Como organizador/admin você pode mover ideias entre etapas; cada movimentação gera histórico.
+          Como organizador/admin você pode mover ideias entre etapas; cada movimentação é auditada.
         </p>
       )}
     </div>

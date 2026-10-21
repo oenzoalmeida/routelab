@@ -6,88 +6,82 @@ em eventos, reuniões, projetos e iniciativas da comunidade Área 51.
 ## Stack
 
 - **Frontend:** React 18 + TypeScript + Vite + Tailwind CSS v4
-- **Backend/DB/Auth:** Firebase (Authentication + Cloud Firestore + Security Rules) — plano Spark gratuito
-- **Testes:** Vitest
-- **Hospedagem:** Vercel (plano gratuito) — **https://passaporte-area-51.vercel.app**
-- **Repositório:** GitHub (privado) — https://github.com/oenzoalmeida/passaporte-area-51
-
-> Histórico: a primeira versão usava Supabase; a migração para Firebase foi concluída
-> (integração Supabase totalmente removida).
+- **Backend/DB/Auth:** Supabase (PostgreSQL + Auth + Row Level Security + RPCs seguras)
+- **Testes:** Vitest (lógica) + suíte SQL de regras críticas no banco
+- **Hospedagem prevista:** Vercel (plano gratuito)
 
 ## Funcionalidades
 
 | Módulo | Descrição |
 |---|---|
-| Autenticação | Cadastro/login/logout por e-mail + recuperação de senha; novo usuário nasce **Participante** |
+| Autenticação | Cadastro/login por e-mail; novo usuário nasce como **Participante** |
 | Perfis | Participante, Organizador e Admin — papéis concedidos manualmente, com auditoria |
 | Eventos | CRUD pelo organizador, capacidade, status, link "Adicionar ao Google Agenda" |
-| Inscrições | Transação atômica com contador de capacidade; bloqueia duplicidade e respeita limite sob concorrência |
-| Presença | Confirmação manual pelo organizador (ou admin); **QR Code de check-in** que só direciona à validação — nunca concede carimbo sozinho |
-| Carimbos | Inscrito, Presença, Ideador, Colaborador, Executor — ID determinístico impede duplicados; concessão/revogação auditadas |
-| Passaporte | Página individual com galeria de carimbos e histórico de conquistas |
-| Ideias | Kanban (Ideação → Planejamento → Agendamento → Execução) com histórico de movimentações |
-| Admin | Indicadores reais, gestão de papéis, revogação de carimbos, regra experimental |
-
-## Modelo de dados (Firestore)
-
-```
-users/{uid}                          → displayName, role
-events/{id}                          → título, data, local, capacity, status, checkInCode
-events/{id}/registrations/{uid}      → status, registeredAt, presença (quem/quando)
-events/{id}/counters/registrations   → confirmedCount (controle atômico de capacidade)
-stamps/{userId_type_originId}        → carimbo único por origem, status, auditoria
-ideas/{id} + ideaHistory/{id}        → Kanban + histórico
-appSettings/rules                    → regra experimental autoStampInscrito
-auditLog/{id}                        → trilha de auditoria
-```
-
-## Segurança
-
-- **Security Rules** com acesso mínimo (`firestore.rules`): toda operação exige autenticação.
-- Papel em `users/{uid}.role`; **nenhum usuário pode alterar o próprio papel** (regra
-  bloqueia mudança de `role` em self-update; promoções exigem autor já admin).
-- Participante não pode: autoconfirmar presença (campos de presença só podem ser
-  escritos pelo organizador do evento/admin), conceder carimbos (exceto o automático
-  "Inscrito" controlado por `appSettings`), revogar, mover ideias além do permitido.
-- Carimbos têm ID determinístico (`{userId}_{type}_{originId}`) — duplicidade é
-  impossível por construção.
-- Inscrições usam ID = uid — duplicidade impossível por construção.
-- Apenas configuração pública do Web SDK vai ao frontend; service account nunca é versionada.
-- Auditoria de concessões, revogações, promoções e presenças.
+| Inscrições | RPC atômica: bloqueia duplicidade e respeita capacidade mesmo com acessos simultâneos |
+| Presença | Confirmação manual pelo organizador do evento (ou admin); um único carimbo por evento |
+| Carimbos | Inscrito, Presença, Ideador, Colaborador, Executor — concessão/revogação auditadas |
+| Passaporte | Página individual com galeria de carimbos e histórico de inscrições |
+| Ideias | Kanban (Ideação → Planejamento → Agendamento → Execução) com histórico de mudanças |
+| Admin | Indicadores reais, gestão de papéis, revogação de carimbos |
 
 ## Execução local
 
 ```bash
 npm install
-cp .env.example .env   # preencha com a configuração do seu app Firebase
+cp .env.example .env   # preencha com as chaves do seu projeto Supabase
 npm run dev
 ```
 
-## Configuração do Firebase
+## Configuração do banco (Supabase)
 
-1. Crie um projeto em https://console.firebase.google.com (plano Spark, gratuito).
-2. Adicione um **app Web** e copie a configuração para o `.env`.
-3. Ative **Authentication → E-mail/senha**.
-4. Crie o **Cloud Firestore** (modo production/bloqueado).
-5. Publique as regras e índices:
+1. Crie um projeto gratuito em https://supabase.com.
+2. No **SQL Editor**, execute `supabase/migrations/0001_init.sql` (schema, RLS, RPCs, auditoria).
+3. Crie sua conta normalmente na tela de login do app.
+4. Promova o administrador principal **uma única vez**, no SQL Editor:
 
-```bash
-npx firebase deploy --only firestore:rules,firestore:indexes
+```sql
+select public.promote_initial_admin('email-do-admin@exemplo.com');
 ```
 
-6. Promova o primeiro admin: crie a conta no app e depois, no Console do Firebase
-   → Firestore → `users/{uid}`, altere `role` para `admin` (console ignora rules —
-   é o bootstrap explícito, equivalente ao `promote_initial_admin` da versão SQL).
+> Nenhum privilégio é concedido automaticamente por nome ou e-mail.
+
+5. (Opcional, recomendado) Execute `supabase/tests/regras_criticas.sql` com três
+   usuários de teste (`admin@…`, `org@…`, `part@…`) para validar as regras de
+   segurança diretamente no banco.
 
 ## Testes
 
 ```bash
-npm run test        # Vitest — lógica de domínio
-npm run typecheck   # verificação de tipos (incluída no build)
-npm run build       # build de produção
+npm run test        # Vitest — lógica de domínio (executado localmente)
+npm run typecheck   # verificação de tipos (executado localmente)
+npm run build       # build de produção (executado localmente)
+npm run lint        # ESLint
 ```
 
-## Custos
+A suite SQL (`supabase/tests/regras_criticas.sql`) valida no banco: duplicidade de
+inscrição, capacidade, presença única, auto-carimbo, revogação restrita a admin,
+elevação de privilégios e auditoria.
 
-Tudo no plano **Firebase Spark** (gratuito): Authentication, Firestore e Hosting de
-regras. Sem Cloud Functions, sem Blaze, sem cartão de crédito. Vercel no plano Hobby.
+## Segurança
+
+- Row Level Security em todas as tabelas.
+- Operações críticas (inscrição, presença, carimbos, papéis, etapas de ideias)
+  acontecem **apenas** via funções `SECURITY DEFINER` que revalidam o papel do
+  chamador — o frontend nunca é confiado.
+- Auditoria (`audit_log`) de concessões, revogações, promoções e movimentações.
+- Apenas a **anon key** vai para o frontend; a service_role nunca é versionada.
+
+## Publicação na Vercel
+
+1. Suba o repositório para o GitHub (privado recomendado).
+2 Em https://vercel.com, importe o repositório (framework: Vite — detectado
+   automaticamente).
+3. Adicione as variáveis de ambiente `VITE_SUPABASE_URL` e
+   `VITE_SUPABASE_ANON_KEY` em Project → Settings → Environment Variables.
+4. Faça o deploy. No Supabase, em Authentication → URL Configuration, configure o
+   Site URL para a URL final da Vercel.
+
+## Documentação
+
+- [docs/ARQUITETURA.md](docs/ARQUITETURA.md) — decisões e modelo de dados
+- [docs/DEPLOY.md](docs/DEPLOY.md) — passo a passo de publicação
