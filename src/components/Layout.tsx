@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { isConfigured } from '../lib/supabase';
+import { isConfigured } from '../lib/firebase';
 
 const link = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-1.5 text-sm transition ${isActive ? 'bg-accent/15 text-accent' : 'text-ink/70 hover:text-ink'}`;
@@ -13,7 +13,7 @@ export default function Layout() {
     <div className="min-h-screen">
       {!isConfigured && (
         <div className="bg-yellow-500/15 px-4 py-2 text-center text-xs text-yellow-200">
-          Supabase não configurado — defina VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no .env
+          Firebase não configurado — defina as variáveis VITE_FIREBASE_* no .env
         </div>
       )}
       <header className="sticky top-0 z-10 border-b border-white/10 bg-bg/90 backdrop-blur">
@@ -35,7 +35,7 @@ export default function Layout() {
           )}
           {profile ? (
             <div className="flex items-center gap-3 text-sm">
-              <span className="text-ink/70">{profile.display_name}</span>
+              <span className="text-ink/70">{profile.displayName}</span>
               <button
                 onClick={async () => { await signOut(); nav('/entrar'); }}
                 className="rounded-lg border border-white/15 px-3 py-1.5 text-ink/70 hover:text-ink"

@@ -1,82 +1,58 @@
 import { useCallback, useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
-import type { Profile, Stamp, UserRole } from '../lib/types';
+import { getAutoStampInscrito, getMetrics, listStamps, listUsers, revokeStamp, setAutoStampInscrito, setUserRole } from '../lib/db';
+import type { Stamp, UserProfile, UserRole } from '../lib/types';
 import { formatDateTime, STAMP_LABELS } from '../lib/utils';
+import { useAuth } from '../context/AuthContext';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 
 interface Metrics {
-  participants: number;
-  events: number;
-  registrations: number;
-  attendances: number;
-  ideas: number;
-  ideasExecuted: number;
-  stampsActive: number;
-}
-
-async function count(table: string, filters: Record<string, string> = {}): Promise<number> {
-  let q = supabase.from(table).select('id', { count: 'exact', head: true });
-  for (const [k, v] of Object.entries(filters)) q = q.eq(k, v);
-  const { count } = await q;
-  return count ?? 0;
+  participants: number; events: number; registrations: number; attendances: number;
+  ideas: number; ideasExecuted: number; stampsActive: number;
 }
 
 export default function AdminPage() {
+  const { profile } = useAuth();
   const [metrics, setMetrics] = useState<Metrics | null>(null);
-  const [profiles, setProfiles] = useState<Profile[] | null>(null);
+  const [profiles, setProfiles] = useState<UserProfile[] | null>(null);
   const [stamps, setStamps] = useState<Stamp[] | null>(null);
+  const [autoStamp, setAutoStamp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [participants, events, registrations, attendances, ideas, ideasExecuted, stampsActive] =
-        await Promise.all([
-          count('profiles'),
-          count('events'),
-          count('registrations', { status: 'confirmada' }),
-          supabase.from('registrations').select('id', { count: 'exact', head: true }).not('attendance_confirmed_at', 'is', null)
-            .then(({ count }) => count ?? 0),
-          count('ideas'),
-          count('ideas', { stage: 'execucao' }),
-          count('stamps', { status: 'ativo' }),
-        ]);
-      setMetrics({ participants, events, registrations, attendances, ideas, ideasExecuted, stampsActive });
-      const [{ data: p }, { data: s }] = await Promise.all([
-        supabase.from('profiles').select('id, display_name, role').order('display_name'),
-        supabase.from('stamps').select('*').order('granted_at', { ascending: false }).limit(50),
+      const [m, p, s, auto] = await Promise.all([
+        getMetrics(), listUsers(), listStamps(), getAutoStampInscrito(),
       ]);
-      setProfiles(p as Profile[]);
-      setStamps(s as Stamp[]);
-    } catch (e) {
-      setError((e as Error).message);
-    }
+      setMetrics(m); setProfiles(p); setStamps(s); setAutoStamp(auto);
+    } catch (e) { setError((e as Error).message); }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
 
-  async function setRole(userId: string, role: UserRole) {
+  async function changeRole(userId: string, role: UserRole) {
     setNotice(null); setError(null);
-    const { error: rpcError } = await supabase.rpc('set_user_role', { p_user_id: userId, p_role: role });
-    if (rpcError) setError(rpcError.message);
-    else setNotice('Papel atualizado.');
-    await load();
+    try {
+      await setUserRole(userId, role);
+      setNotice('Papel atualizado.');
+      await load();
+    } catch (e) { setError((e as Error).message); }
   }
 
   async function revoke(stamp: Stamp) {
     setNotice(null); setError(null);
-    const { error: rpcError } = await supabase.rpc('revoke_stamp', { p_stamp_id: stamp.id, p_reason: 'Revogado pelo admin' });
-    if (rpcError) setError(rpcError.message);
-    else setNotice(`Carimbo ${STAMP_LABELS[stamp.type]} revogado.`);
-    await load();
+    try {
+      await revokeStamp(stamp.id, 'Revogado pelo admin');
+      setNotice(`Carimbo ${STAMP_LABELS[stamp.type]} revogado.`);
+      await load();
+    } catch (e) { setError((e as Error).message); }
   }
 
   if (!metrics || !profiles || !stamps) return error ? <Alert kind="error">{error}</Alert> : <Spinner />;
 
   const attendanceRate = metrics.registrations > 0
-    ? Math.round((metrics.attendances / metrics.registrations) * 100)
-    : 0;
+    ? Math.round((metrics.attendances / metrics.registrations) * 100) : 0;
 
   const cards: [string, string | number][] = [
     ['Participantes', metrics.participants],
@@ -104,23 +80,38 @@ export default function AdminPage() {
         ))}
       </div>
 
+      <Card>
+        <h2 className="font-semibold">Regra experimental</h2>
+        <label className="mt-2 flex items-center gap-3 text-sm text-ink/80">
+          <input
+            type="checkbox"
+            checked={autoStamp}
+            onChange={async (e) => {
+              try {
+                await setAutoStampInscrito(e.target.checked);
+                setAutoStamp(e.target.checked);
+                setNotice('Regra atualizada.');
+              } catch (err) { setError((err as Error).message); }
+            }}
+            className="h-4 w-4 accent-[#78E995]"
+          />
+          Conceder automaticamente o carimbo <b>Inscrito</b> ao inscrever-se em eventos
+        </label>
+      </Card>
+
       <section>
         <h2 className="mb-3 font-semibold">Usuários e papéis</h2>
         <div className="space-y-2">
           {profiles.map((p) => (
             <Card key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div>
-                <p className="font-medium">{p.display_name}</p>
-                <p className="text-xs text-ink/50">{p.role}</p>
+                <p className="font-medium">{p.displayName}</p>
+                <p className="text-xs text-ink/50">{p.role}{p.id === profile?.id ? ' · você' : ''}</p>
               </div>
               <div className="flex gap-2">
                 {(['participante', 'organizador', 'admin'] as UserRole[]).map((r) => (
-                  <Button
-                    key={r}
-                    variant={p.role === r ? 'primary' : 'ghost'}
-                    onClick={() => void setRole(p.id, r)}
-                    className="!px-3 !py-1 !text-xs"
-                  >
+                  <Button key={r} variant={p.role === r ? 'primary' : 'ghost'}
+                    onClick={() => void changeRole(p.id, r)} className="!px-3 !py-1 !text-xs">
                     {r}
                   </Button>
                 ))}
@@ -140,9 +131,7 @@ export default function AdminPage() {
               <Card key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
                   <p className="font-medium">{STAMP_LABELS[s.type]} — {s.origin || 'sem origem'}</p>
-                  <p className="text-xs text-ink/50">
-                    {formatDateTime(s.granted_at)} · status: {s.status}
-                  </p>
+                  <p className="text-xs text-ink/50">{formatDateTime(s.grantedAt)} · status: {s.status}</p>
                 </div>
                 {s.status === 'ativo' && (
                   <Button variant="danger" onClick={() => void revoke(s)} className="!px-3 !py-1 !text-xs">

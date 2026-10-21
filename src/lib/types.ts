@@ -2,49 +2,51 @@ export type UserRole = 'participante' | 'organizador' | 'admin';
 
 export type StampType = 'inscrito' | 'presenca' | 'ideador' | 'colaborador' | 'executor';
 
-export interface Profile {
+export interface UserProfile {
   id: string;
-  display_name: string;
+  displayName: string;
   role: UserRole;
+  createdAt?: string;
 }
 
-export interface Event {
+export interface AppEvent {
   id: string;
   title: string;
   description: string;
-  starts_at: string;
+  startsAt: string; // ISO
   location: string;
-  organizer_id: string;
+  organizerId: string;
   capacity: number;
   status: 'rascunho' | 'aberto' | 'encerrado' | 'cancelado';
-  organizer?: Profile;
-  registration_count?: number;
+  checkInCode?: string; // código de validação presencial (mostrado como QR)
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Registration {
-  id: string;
-  event_id: string;
-  user_id: string;
+  id: string; // = uid do participante
+  eventId: string;
+  userId: string;
   status: 'confirmada' | 'cancelada';
-  registered_at: string;
-  cancelled_at: string | null;
-  attendance_confirmed_by: string | null;
-  attendance_confirmed_at: string | null;
-  event?: Event;
-  user?: Profile;
+  registeredAt: string;
+  cancelledAt?: string | null;
+  attendanceConfirmedBy?: string | null;
+  attendanceConfirmedAt?: string | null;
 }
 
+export type RegistrationWithUser = Registration & { userName: string };
+
 export interface Stamp {
-  id: string;
-  user_id: string;
+  id: string; // determinístico: {userId}_{type}_{originId}
+  userId: string;
   type: StampType;
   origin: string;
-  origin_id: string | null;
+  originId: string | null;
   status: 'ativo' | 'revogado';
-  granted_by: string;
-  granted_at: string;
-  revoked_by: string | null;
-  revoked_at: string | null;
+  grantedBy: string;
+  grantedAt: string;
+  revokedBy?: string | null;
+  revokedAt?: string | null;
 }
 
 export type IdeaStage = 'ideacao' | 'planejamento' | 'agendamento' | 'execucao';
@@ -53,9 +55,17 @@ export interface Idea {
   id: string;
   title: string;
   description: string;
-  author_id: string;
+  authorId: string;
   stage: IdeaStage;
-  created_at: string;
-  updated_at: string;
-  author?: Profile;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface IdeaHistoryEntry {
+  id: string;
+  ideaId: string;
+  changedBy: string;
+  fromStage: IdeaStage | null;
+  toStage: IdeaStage;
+  changedAt: string;
 }

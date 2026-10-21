@@ -11,6 +11,7 @@ import PassportPage from './pages/PassportPage';
 import IdeasPage from './pages/IdeasPage';
 import OrganizerPage from './pages/OrganizerPage';
 import AdminPage from './pages/AdminPage';
+import ValidatePage from './pages/ValidatePage';
 
 function Protected({ children, roles }: { children: React.ReactElement; roles?: string[] }) {
   const { profile, loading } = useAuth();
@@ -34,6 +35,7 @@ export function App() {
           <Route path="/passaporte" element={<Protected><PassportPage /></Protected>} />
           <Route path="/ideias" element={<Protected><IdeasPage /></Protected>} />
           <Route path="/organizacao" element={<Protected roles={['organizador', 'admin']}><OrganizerPage /></Protected>} />
+          <Route path="/validar" element={<ValidatePage />} />
           <Route path="/admin" element={<Protected roles={['admin']}><AdminPage /></Protected>} />
           <Route path="*" element={<Navigate to="/eventos" replace />} />
         </Route>
