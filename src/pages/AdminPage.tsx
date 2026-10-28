@@ -29,6 +29,7 @@ export default function AdminPage() {
   const [stamps, setStamps] = useState<Stamp[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -59,19 +60,27 @@ export default function AdminPage() {
   useEffect(() => { void load(); }, [load]);
 
   async function setRole(userId: string, role: UserRole) {
-    setNotice(null); setError(null);
-    const { error: rpcError } = await supabase.rpc('set_user_role', { p_user_id: userId, p_role: role });
-    if (rpcError) setError(rpcError.message);
-    else setNotice('Papel atualizado.');
-    await load();
+    if (busy) return;
+    setBusy(true); setNotice(null); setError(null);
+    try {
+      const { error: rpcError } = await supabase.rpc('set_user_role', { p_user_id: userId, p_role: role });
+      if (rpcError) throw rpcError;
+      await load();
+      setNotice('Papel atualizado.');
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
   }
 
   async function revoke(stamp: Stamp) {
-    setNotice(null); setError(null);
-    const { error: rpcError } = await supabase.rpc('revoke_stamp', { p_stamp_id: stamp.id, p_reason: 'Revogado pelo admin' });
-    if (rpcError) setError(rpcError.message);
-    else setNotice(`Carimbo ${STAMP_LABELS[stamp.type]} revogado.`);
-    await load();
+    if (busy) return;
+    setBusy(true); setNotice(null); setError(null);
+    try {
+      const { error: rpcError } = await supabase.rpc('revoke_stamp', { p_stamp_id: stamp.id, p_reason: 'Revogado pelo admin' });
+      if (rpcError) throw rpcError;
+      await load();
+      setNotice(`Carimbo ${STAMP_LABELS[stamp.type]} revogado.`);
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
   }
 
   if (!metrics || !profiles || !stamps) return error ? <Alert kind="error">{error}</Alert> : <Spinner />;
@@ -120,6 +129,7 @@ export default function AdminPage() {
                   <Button
                     key={r}
                     variant={p.role === r ? 'primary' : 'ghost'}
+                    disabled={busy || p.role === r}
                     onClick={() => void setRole(p.id, r)}
                     className="!px-3 !py-1 !text-xs"
                   >
@@ -147,7 +157,7 @@ export default function AdminPage() {
                   </p>
                 </div>
                 {s.status === 'ativo' && (
-                  <Button variant="danger" onClick={() => void revoke(s)} className="!px-3 !py-1 !text-xs">
+                  <Button variant="danger" disabled={busy} onClick={() => void revoke(s)} className="!px-3 !py-1 !text-xs">
                     Revogar
                   </Button>
                 )}
