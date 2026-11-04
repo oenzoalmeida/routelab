@@ -23,7 +23,7 @@ export default function Layout() {
             <span>Passaporte <span className="text-accent">Área 51</span></span>
           </NavLink>
           {profile && (
-            <nav aria-label="Navegação principal" className="flex flex-1 flex-wrap items-center gap-1">
+            <nav aria-label="Navegação principal" className="order-3 flex w-full flex-wrap items-center gap-1 sm:order-none sm:w-auto sm:flex-1">
               <NavLink to="/eventos" className={link}>Eventos</NavLink>
               <NavLink to="/passaporte" className={link}>Passaporte</NavLink>
               <NavLink to="/ideias" className={link}>Ideias</NavLink>
@@ -34,7 +34,7 @@ export default function Layout() {
             </nav>
           )}
           {profile ? (
-            <div className="flex items-center gap-3 text-sm">
+            <div className="ml-auto flex items-center gap-3 text-sm">
               <span className="text-ink/70">{profile.display_name}</span>
               <button
                 onClick={async () => { await signOut(); nav('/entrar'); }}
