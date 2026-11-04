@@ -75,6 +75,11 @@ export default function PassportPage() {
       <section>
         <h2 className="mb-3 text-lg font-semibold">Meus carimbos</h2>
         <p className="mb-3 text-sm text-ink/60">Cada carimbo mostra uma participação ou contribuição que você recebeu.</p>
+        {active.length === 0 && (
+          <Alert kind="info">
+            Você ainda não recebeu carimbos. <Link className="underline" to="/eventos">Veja os eventos disponíveis</Link> para começar.
+          </Alert>
+        )}
         {['inscrito', 'presenca', 'ideador', 'colaborador', 'executor'].map((type) => {
           const items = byType(type);
           return (
@@ -86,8 +91,8 @@ export default function PassportPage() {
                   items.map((s) => (
                     <div key={s.id} className="text-center">
                       <StampIcon type={s.type} />
-                      <p className="mt-1 w-16 truncate text-[10px] text-ink/50" title={s.origin}>{s.origin || '—'}</p>
-                      <p className="text-[10px] text-ink/40">{formatDateTime(s.granted_at)}</p>
+                      <p className="mt-1 max-w-28 break-words text-xs leading-snug text-ink/70">{s.origin || 'Origem não informada'}</p>
+                      <p className="mt-1 text-xs text-ink/60">{formatDateTime(s.granted_at)}</p>
                     </div>
                   ))
                 )}
