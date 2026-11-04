@@ -48,3 +48,10 @@ export const STAMP_LABELS: Record<string, string> = {
   colaborador: 'Colaborador',
   executor: 'Executor',
 };
+
+/** Text shown to participants instead of internal database status values. */
+export function registrationStatusLabel(value: string): string {
+  if (value === 'confirmada') return 'Inscrito';
+  if (value === 'cancelada') return 'Cancelada';
+  return 'Situação indisponível';
+}
