@@ -10,24 +10,25 @@ import { usePageTitle } from '../hooks/usePageTitle';
 export default function PassportPage() {
   usePageTitle('Meu passaporte');
   const { profile } = useAuth();
+  const profileId = profile?.id;
   const [stamps, setStamps] = useState<Stamp[] | null>(null);
   const [history, setHistory] = useState<Registration[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    if (!profile) return;
+    if (!profileId) return;
     let cancelled = false;
     setError(null);
     setStamps(null);
     setHistory(null);
 
     Promise.all([
-      supabase.from('stamps').select('*').eq('user_id', profile.id).order('granted_at', { ascending: false }),
+      supabase.from('stamps').select('*').eq('user_id', profileId).order('granted_at', { ascending: false }),
       supabase
         .from('registrations')
         .select('id, status, registered_at, attendance_confirmed_at, event:events(title, starts_at)')
-        .eq('user_id', profile.id)
+        .eq('user_id', profileId)
         .order('registered_at', { ascending: false }),
     ]).then(([s, r]) => {
       if (cancelled) return;
@@ -41,7 +42,7 @@ export default function PassportPage() {
       if (!cancelled) setError('Não conseguimos carregar seu passaporte agora. Verifique a conexão e tente novamente.');
     });
     return () => { cancelled = true; };
-  }, [profile?.id, retry]);
+  }, [profileId, retry]);
 
   if (!profile) return null;
   if (error) return (
