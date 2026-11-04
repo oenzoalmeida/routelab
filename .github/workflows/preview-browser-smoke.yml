@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       PREVIEW_URL: https://passaporte-area-51-jchinqugb-tech-lead1.vercel.app
