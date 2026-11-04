@@ -1,14 +1,16 @@
 -- =====================================================================
 -- TESTES DAS REGRAS CRÍTICAS NO BANCO — executar no SQL Editor do
 -- Supabase DEPOIS de aplicar a migração 0001_init.sql e criar ao menos
--- 3 usuários de teste (admin@t, org@t, part@t — senha comum, ex.:teste123).
+-- 3 usuários de teste (admin@t, org@t, part@t — senha comum, ex.: teste123).
+-- O bloco é autocontido: promove o admin@ (service_role no SQL Editor)
+-- e alterna o usuário autenticado (request.jwt.claims) por cenário.
 -- Cada bloco imprime PASS/FAIL. Todos devem terminar em PASS.
--- Requer a extensão pgTFS? Não — usa apenas DO + RAISE.
+-- Requer pgTAP? Não — usa apenas DO + RAISE.
 -- =====================================================================
 
 do $$
 declare
-  v_admin uuid; v_org uuid; v_part uuid; v_event uuid; v_other uuid;
+  v_admin uuid; v_org uuid; v_part uuid; v_event uuid; v_admin_email text;
 begin
   select id into v_admin from auth.users where email like 'admin@%' limit 1;
   select id into v_org   from auth.users where email like 'org@%'   limit 1;
@@ -17,34 +19,50 @@ begin
     raise notice 'FAIL: crie usuários admin@…, org@… e part@… antes de rodar.';
     return;
   end if;
-  perform public.set_user_role(v_admin, 'admin'); -- falha se não houver admin; nesta sessão há service_role
+  select email into v_admin_email from auth.users where id = v_admin;
+
+  -- Bootstrap: promoção inicial do admin (só roda como service_role/owner)
+  -- e sessão autenticada como admin para as operações de setup.
+  perform public.promote_initial_admin(v_admin_email);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin::text)::text, true);
   perform public.set_user_role(v_org, 'organizador');
 
   insert into public.events (title, starts_at, capacity, organizer_id, status)
   values ('Evento Teste', now() + interval '1 day', 1, v_org, 'aberto')
   returning id into v_event;
 
-  -- T1: capacidade 1 — segunda inscrição deve falhar
+  -- Inscrição válida do participante (ocupa a única vaga).
+  perform set_config('request.jwt.claims', json_build_object('sub', v_part::text)::text, true);
   perform public.register_for_event(p_event_id := v_event);
+
+  -- T1: capacidade 1 — inscrição de outro usuário deve falhar por lotação
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin::text)::text, true);
   begin
-    perform set_config('request.jwt.claims', json_build_object('sub', v_admin::text)::text, true);
-    begin
-      perform public.register_for_event(p_event_id := v_event);
-      raise notice 'FAIL T1: capacidade não respeitada';
-    exception when others then
+    perform public.register_for_event(p_event_id := v_event);
+    raise notice 'FAIL T1: capacidade não respeitada';
+  exception when others then
+    if sqlerrm = 'Capacidade esgotada' then
       raise notice 'PASS T1: capacidade respeitada (%)', sqlerrm;
-    end;
+    else
+      raise notice 'FAIL T1: erro inesperado (%)', sqlerrm;
+    end if;
   end;
 
-  -- T2: inscrição duplicada falha
+  -- T2: inscrição duplicada falha (mesmo usuário, vaga existente)
+  perform set_config('request.jwt.claims', json_build_object('sub', v_part::text)::text, true);
   begin
     perform public.register_for_event(p_event_id := v_event);
     raise notice 'FAIL T2: duplicidade aceita';
   exception when others then
-    raise notice 'PASS T2: duplicidade bloqueada (%)', sqlerrm;
+    if sqlerrm = 'Inscrição duplicada' then
+      raise notice 'PASS T2: duplicidade bloqueada (%)', sqlerrm;
+    else
+      raise notice 'FAIL T2: erro inesperado (%)', sqlerrm;
+    end if;
   end;
 
   -- T3: presença dupla falha; carimbo único
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin::text)::text, true);
   perform public.confirm_attendance(v_event, v_part);
   begin
     perform public.confirm_attendance(v_event, v_part);
