@@ -32,6 +32,7 @@ jobs:
           import assert from 'node:assert/strict';
           const base = process.env.PREVIEW_URL;
           const browser = await chromium.launch({ headless: true });
+          const functionalFailures = [];
           try {
             for (const [name,width,height] of [['mobile',390,844],['desktop',1280,800]]) {
               const context = await browser.newContext({viewport:{width,height}});
@@ -45,7 +46,9 @@ jobs:
               assert.match(title,/Passaporte Área 51/i, name+': expected app title');
               const body=await page.locator('body').innerText();
               assert.ok(body.trim().length>25, name+': app body is empty');
-              assert.doesNotMatch(body,/Supabase não configurado|Application error|Internal Server Error/i, name+': app is not configured or crashed');
+              if (/Supabase não configurado|Application error|Internal Server Error/i.test(body)) {
+                functionalFailures.push(name+': hosted app reports missing Supabase configuration or a runtime error');
+              }
               assert.deepEqual(exceptions,[],name+': uncaught browser errors');
               const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
               assert.ok(overflow<=2, name+': horizontal overflow '+overflow+'px');
@@ -55,6 +58,7 @@ jobs:
               console.log(name+' validated: HTTP 200, title, body, no uncaught errors, no overflow');
               await context.close();
             }
+            assert.deepEqual(functionalFailures,[],functionalFailures.join('; '));
           } finally {
             await browser.close();
           }
