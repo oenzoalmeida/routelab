@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import type { Registration, Stamp } from '../lib/types';
-import { formatDateTime } from '../lib/utils';
+import { formatDateTime, registrationStatusLabel } from '../lib/utils';
 import { Alert, Button, Card, Spinner, StampIcon } from '../components/ui';
 import { usePageTitle } from '../hooks/usePageTitle';
 
@@ -111,7 +111,7 @@ export default function PassportPage() {
                 </div>
                 <div className="flex gap-2 text-xs">
                   <span className={`rounded-full border px-2.5 py-0.5 ${r.status === 'confirmada' ? 'border-accent/50 text-accent' : 'border-white/10 text-ink/40'}`}>
-                    {r.status === 'confirmada' ? 'Inscrito' : r.status === 'cancelada' ? 'Cancelada' : 'Situação indisponível'}
+                    {registrationStatusLabel(r.status)}
                   </span>
                   {r.attendance_confirmed_at && (
                     <span className="rounded-full border border-accent/50 bg-accent/10 px-2.5 py-0.5 text-accent">Presença confirmada</span>
