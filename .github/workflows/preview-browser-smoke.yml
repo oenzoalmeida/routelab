@@ -1,0 +1,67 @@
+name: Preview browser smoke
+on:
+  push:
+    branches: [integration/passaporte-auditoria-20261104]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PREVIEW_URL: https://passaporte-area-51-jchinqugb-tech-lead1.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated browser test runner
+        run: |
+          npm ci --ignore-scripts
+          npm install --no-save --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Exercise deployed preview in a real browser
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import assert from 'node:assert/strict';
+          const base = process.env.PREVIEW_URL;
+          const browser = await chromium.launch({ headless: true });
+          try {
+            for (const [name,width,height] of [['mobile',390,844],['desktop',1280,800]]) {
+              const context = await browser.newContext({viewport:{width,height}});
+              const page = await context.newPage();
+              const exceptions = [];
+              page.on('pageerror', e => exceptions.push(e.message));
+              const res = await page.goto(base, {waitUntil:'networkidle',timeout:30000});
+              assert.equal(res?.status(),200, name+': the hosted app must return HTTP 200');
+              await page.waitForTimeout(700);
+              const title=await page.title();
+              assert.match(title,/Passaporte Área 51/i, name+': expected app title');
+              const body=await page.locator('body').innerText();
+              assert.ok(body.trim().length>25, name+': app body is empty');
+              assert.doesNotMatch(body,/Supabase não configurado|Application error|Internal Server Error/i, name+': app is not configured or crashed');
+              assert.deepEqual(exceptions,[],name+': uncaught browser errors');
+              const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
+              assert.ok(overflow<=2, name+': horizontal overflow '+overflow+'px');
+              const html=await page.content();
+              assert.ok(html.includes('data:image/svg+xml,%3Csvg'),name+': encoded favicon missing');
+              await page.screenshot({path:'preview-'+name+'.png',fullPage:true});
+              console.log(name+' validated: HTTP 200, title, body, no uncaught errors, no overflow');
+              await context.close();
+            }
+          } finally {
+            await browser.close();
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-preview-screenshots
+          path: preview-*.png
+          if-no-files-found: ignore
