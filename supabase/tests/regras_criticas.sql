@@ -10,7 +10,7 @@
 
 begin;
 
-do $
+do $$
 declare
   v_admin uuid; v_org uuid; v_part uuid; v_event uuid; v_admin_email text;
 begin
@@ -146,7 +146,7 @@ begin
   end if;
 
   raise notice '=== FIM DOS TESTES DE BANCO ===';
-end $;
+end $$;
 
 -- Dados, papéis e logs criados nos testes não persistem.
 rollback;
