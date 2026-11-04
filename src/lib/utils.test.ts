@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canMoveIdea, googleCalendarUrl, IDEA_STAGES, STAMP_LABELS } from './utils';
+import { canMoveIdea, googleCalendarUrl, IDEA_STAGES, STAMP_LABELS, registrationStatusLabel } from './utils';
 
 describe('googleCalendarUrl', () => {
   it('gera link TEMPLATE com datas em formato UTC básico', () => {
@@ -49,5 +49,13 @@ describe('constantes de domínio', () => {
     expect(Object.keys(STAMP_LABELS).sort()).toEqual(
       ['colaborador', 'executor', 'ideador', 'inscrito', 'presenca']
     );
+  });
+});
+
+describe('textos da inscrição no passaporte', () => {
+  it('mostra estados de inscrição de forma compreensível', () => {
+    expect(registrationStatusLabel('confirmada')).toBe('Inscrito');
+    expect(registrationStatusLabel('cancelada')).toBe('Cancelada');
+    expect(registrationStatusLabel('outro')).toBe('Situação indisponível');
   });
 });
