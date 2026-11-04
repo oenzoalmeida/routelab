@@ -17,6 +17,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Require preview source to match tested application files
+        run: |
+          changed="$(git diff --name-only de85e6ac1067bc79121c5f98df9af1116720b24d HEAD -- . ':(exclude).github/workflows/**')"
+          if [ -n "$changed" ]; then
+            echo "::error::Preview URL was built from de85e6ac; application files have changed: $changed"
+            exit 1
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
