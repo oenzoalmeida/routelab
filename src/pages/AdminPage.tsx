@@ -109,7 +109,7 @@ export default function AdminPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cards.map(([label, value]) => (
           <Card key={label} className="py-4 text-center">
-            <p className="text-2xl font-bold text-accent">{value}</p>
+            <p className="text-2xl font-bold tabular-nums text-accent">{value}</p>
             <p className="mt-1 text-xs text-ink/60">{label}</p>
           </Card>
         ))}
