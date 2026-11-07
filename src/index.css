@@ -1,10 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Noto+Emoji:wght@300..700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #080F0C;
-  --color-surface: #142820;
-  --color-accent: #78E995;
-  --color-ink: #F5F7F4;
+  --color-bg: #E7DFC8;
+  --color-surface: #F3EDDA;
+  --color-accent: #B23A2E;
+  --color-ink: #241D12;
 }
 
 html, body, #root { min-height: 100%; }
@@ -18,8 +19,52 @@ html, body, #root { min-height: 100%; }
   }
 }
 
+/* ==========================================================================
+   REDESIGN "ARQUIVO SIGILOSO" - direção visual escolhida
+   Pasta manilha de dossiê desclassificado: papel claro, carimbos vermelhos,
+   máquina de escrever nos títulos. Tokens @theme redefinidos acima; abaixo,
+   ajustes globais sobre as utilitárias que assumiam fundo escuro.
+   ========================================================================== */
 body {
   background-color: var(--color-bg);
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 27px, rgba(36,29,18,.04) 27px 28px);
   color: var(--color-ink);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: 'Newsreader', Georgia, 'Noto Emoji', serif;
+  font-size: 16.5px;
+}
+
+h1, h2, h3 {
+  font-family: 'Special Elite', 'Courier Prime', monospace;
+  letter-spacing: .01em;
+}
+
+button, [class*="Badge"], .text-xs.uppercase {
+  font-family: 'Courier Prime', monospace;
+}
+
+/* utilitárias geradas pelo Tailwind que assumiam o tema escuro */
+.border-white\/10 { border-color: rgb(36 29 18 / .16) !important; }
+.border-white\/15 { border-color: rgb(36 29 18 / .22) !important; }
+.border-white\/40 { border-color: rgb(36 29 18 / .45) !important; }
+.bg-white\/5 { background-color: rgb(36 29 18 / .05) !important; }
+.bg-black\/20, .bg-black\/30 { background-color: rgb(255 252 240 / .65) !important; }
+.text-red-300 { color: #8F2B21 !important; }
+.text-red-200 { color: #7A2419 !important; }
+.border-red-400\/40 { border-color: rgb(178 58 46 / .5) !important; }
+.border-red-400\/60 { border-color: rgb(178 58 46 / .7) !important; }
+.bg-red-400\/10 { background-color: rgb(178 58 46 / .08) !important; }
+.text-yellow-200 { color: #7A5C00 !important; }
+.bg-yellow-500\/15 { background-color: rgb(214 164 0 / .15) !important; }
+
+/* cabeçalho: papel com carimbo lateral */
+header.sticky {
+  box-shadow: 0 1px 0 rgb(36 29 18 / .25), 0 6px 18px rgb(36 29 18 / .10);
+}
+
+/* cartões como fichas de dossiê */
+.rounded-2xl.border.bg-surface\/60 {
+  background-color: var(--color-surface) !important;
+  box-shadow: 3px 3px 0 rgb(36 29 18 / .14) !important;
+  border-radius: 6px !important;
 }
