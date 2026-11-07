@@ -26,15 +26,15 @@ export function Button({
 }) {
   const styles = {
     primary: 'bg-accent text-bg font-semibold hover:brightness-110',
-    ghost: 'border border-accent/40 text-accent hover:bg-accent/10',
-    danger: 'border border-red-400/40 text-red-300 hover:bg-red-400/10',
+    ghost: 'border border-accent/60 text-accent hover:bg-accent/10',
+    danger: 'border border-red-400/60 text-red-300 hover:bg-red-400/10',
   }[variant];
   return (
     <button
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-xl px-4 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm transition duration-150 active:scale-[0.97] motion-reduce:transform-none disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
     >
       {children}
     </button>
@@ -45,8 +45,8 @@ export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className={`w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-ink
-        placeholder:text-ink/40 focus:border-accent/60 focus:outline-none ${props.className ?? ''}`}
+      className={`w-full rounded-xl border border-white/40 bg-black/30 px-4 py-2.5 text-sm text-ink
+        placeholder:text-ink/40 focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 ${props.className ?? ''}`}
     />
   );
 }
@@ -55,8 +55,8 @@ export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
   return (
     <textarea
       {...props}
-      className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-ink
-        placeholder:text-ink/40 focus:border-accent/60 focus:outline-none"
+      className="w-full rounded-xl border border-white/40 bg-black/30 px-4 py-2.5 text-sm text-ink
+        placeholder:text-ink/40 focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
     />
   );
 }

@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { isConfigured } from '../lib/supabase';
 
 const link = ({ isActive }: { isActive: boolean }) =>
-  `rounded-lg px-3 py-1.5 text-sm transition ${isActive ? 'bg-accent/15 text-accent' : 'text-ink/70 hover:text-ink'}`;
+  `inline-flex min-h-11 items-center rounded-lg px-3 py-1.5 text-sm transition ${isActive ? 'bg-accent/15 text-accent' : 'text-ink/70 hover:text-ink'}`;
 
 export default function Layout() {
   const { profile, role, signOut } = useAuth();
@@ -11,6 +11,9 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen">
+      <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:m-2 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-bg">
+        Pular para o conteúdo
+      </a>
       {!isConfigured && (
         <div className="bg-yellow-500/15 px-4 py-2 text-center text-xs text-yellow-200">
           Supabase não configurado — defina VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no .env
@@ -38,7 +41,7 @@ export default function Layout() {
               <span className="text-ink/70">{profile.display_name}</span>
               <button
                 onClick={async () => { await signOut(); nav('/entrar'); }}
-                className="rounded-lg border border-white/15 px-3 py-1.5 text-ink/70 hover:text-ink"
+                className="inline-flex min-h-11 items-center rounded-lg border border-white/40 px-3 py-1.5 text-ink/70 transition duration-150 hover:text-ink active:scale-[0.97] motion-reduce:transform-none"
               >
                 Sair
               </button>
@@ -46,7 +49,7 @@ export default function Layout() {
           ) : null}
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <main id="conteudo" className="mx-auto max-w-5xl px-4 py-6">
         <Outlet />
       </main>
     </div>
