@@ -38,12 +38,23 @@ export default function LoginPage() {
   return (
     <div className="mx-auto max-w-md py-10">
       <div className="mb-6 text-center">
-        <div className="text-5xl">🛸</div>
-        <h1 className="mt-3 text-2xl font-bold">Passaporte Área 51</h1>
-        <p className="mt-1 text-sm text-ink/60">
+        <p className="a51-eyebrow">Acesso restrito // Nível 5</p>
+        <div className="a51-ufo mt-4 text-6xl" aria-hidden>🛸</div>
+        <h1 className="mt-4 text-3xl font-bold">
+          Passaporte <span className="text-accent">Área 51</span>
+        </h1>
+        <p className="mt-2 text-sm text-ink/60">
           Registre sua participação em eventos e iniciativas da comunidade.
         </p>
       </div>
+      <div className="a51-marquee mb-6 rounded-full border border-accent/25 bg-surface/70 py-2" aria-hidden>
+        <div className="a51-marquee-track a51-eyebrow">
+          <span>Transmissão interceptada</span><span>✦</span><span>Sigilo máximo</span><span>✦</span><span>Comunidade Área 51</span><span>✦</span>
+          <span>Transmissão interceptada</span><span>✦</span><span>Sigilo máximo</span><span>✦</span><span>Comunidade Área 51</span><span>✦</span>
+        </div>
+      </div>
+      <div className="relative">
+        <span className="a51-stamp absolute -top-3 right-4 z-10 text-[0.6rem]">Sigilo</span>
       <Card>
         <div className="mb-4 flex gap-2 text-sm">
           <button
@@ -77,6 +88,7 @@ export default function LoginPage() {
           administrador são concedidos manualmente por um administrador.
         </p>
       </Card>
+      </div>
     </div>
   );
 }

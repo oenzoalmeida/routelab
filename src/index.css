@@ -1,14 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Noto+Emoji:wght@300..700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&family=Noto+Emoji:wght@300..700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #E7DFC8;
-  --color-surface: #F3EDDA;
-  --color-accent: #B23A2E;
-  --color-ink: #241D12;
+  --color-bg: #05080A;
+  --color-surface: #0B1210;
+  --color-accent: #3DFF88;
+  --color-ink: #E4F2E8;
 }
 
 html, body, #root { min-height: 100%; }
+
+html, body { overflow-x: clip; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -20,51 +22,103 @@ html, body, #root { min-height: 100%; }
 }
 
 /* ==========================================================================
-   REDESIGN "ARQUIVO SIGILOSO" - direção visual escolhida
-   Pasta manilha de dossiê desclassificado: papel claro, carimbos vermelhos,
-   máquina de escrever nos títulos. Tokens @theme redefinidos acima; abaixo,
-   ajustes globais sobre as utilitárias que assumiam fundo escuro.
+   REDESIGN "ÁREA 51 / ACESSO RESTRITO" - segunda direção visual
+   Sala escura de monitoramento: preto profundo, verde alienígena neon,
+   brilho de radar, grade de varredura e tipografia mono de terminal.
+   Tokens @theme redefinidos acima; abaixo, camada global do tema.
    ========================================================================== */
 body {
   background-color: var(--color-bg);
   background-image:
-    repeating-linear-gradient(0deg, transparent 0 27px, rgba(36,29,18,.04) 27px 28px);
+    radial-gradient(1.5px 1.5px at 12% 22%, rgb(228 242 232 / .55) 50%, transparent 52%),
+    radial-gradient(1px 1px at 38% 68%, rgb(228 242 232 / .4) 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 64% 14%, rgb(61 255 136 / .5) 50%, transparent 52%),
+    radial-gradient(1px 1px at 82% 44%, rgb(228 242 232 / .35) 50%, transparent 52%),
+    radial-gradient(1px 1px at 24% 86%, rgb(61 255 136 / .3) 50%, transparent 52%),
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgb(61 255 136 / .08), transparent 60%),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgb(61 255 136 / .012) 3px 4px);
   color: var(--color-ink);
-  font-family: 'Newsreader', Georgia, 'Noto Emoji', serif;
+  font-family: 'Inter', system-ui, 'Noto Emoji', sans-serif;
   font-size: 16.5px;
 }
 
 h1, h2, h3 {
-  font-family: 'Special Elite', 'Courier Prime', monospace;
-  letter-spacing: .01em;
+  font-family: 'Space Grotesk', 'Inter', 'Noto Emoji', sans-serif;
+  letter-spacing: -0.02em;
 }
 
-button, [class*="Badge"], .text-xs.uppercase {
-  font-family: 'Courier Prime', monospace;
-}
+code, kbd, .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 
-/* utilitárias geradas pelo Tailwind que assumiam o tema escuro */
-.border-white\/10 { border-color: rgb(36 29 18 / .16) !important; }
-.border-white\/15 { border-color: rgb(36 29 18 / .22) !important; }
-.border-white\/40 { border-color: rgb(36 29 18 / .45) !important; }
-.bg-white\/5 { background-color: rgb(36 29 18 / .05) !important; }
-.bg-black\/20, .bg-black\/30 { background-color: rgb(255 252 240 / .65) !important; }
-.text-red-300 { color: #8F2B21 !important; }
-.text-red-200 { color: #7A2419 !important; }
-.border-red-400\/40 { border-color: rgb(178 58 46 / .5) !important; }
-.border-red-400\/60 { border-color: rgb(178 58 46 / .7) !important; }
-.bg-red-400\/10 { background-color: rgb(178 58 46 / .08) !important; }
-.text-yellow-200 { color: #7A5C00 !important; }
-.bg-yellow-500\/15 { background-color: rgb(214 164 0 / .15) !important; }
+/* brilho neon nos elementos de destaque */
+.text-accent { text-shadow: 0 0 14px rgb(61 255 136 / .45); }
 
-/* cabeçalho: papel com carimbo lateral */
+/* cabeçalho: console com linha de varredura */
 header.sticky {
-  box-shadow: 0 1px 0 rgb(36 29 18 / .25), 0 6px 18px rgb(36 29 18 / .10);
+  box-shadow: 0 1px 0 rgb(61 255 136 / .35), 0 0 24px rgb(61 255 136 / .12);
 }
 
-/* cartões como fichas de dossiê */
+/* cartões como painéis de monitor */
 .rounded-2xl.border.bg-surface\/60 {
-  background-color: var(--color-surface) !important;
-  box-shadow: 3px 3px 0 rgb(36 29 18 / .14) !important;
-  border-radius: 6px !important;
+  background-color: rgb(11 18 16 / .88) !important;
+  border-color: rgb(61 255 136 / .22) !important;
+  box-shadow: 0 0 0 1px rgb(61 255 136 / .06), 0 18px 44px rgb(0 0 0 / .5), inset 0 1px 0 rgb(228 242 232 / .06) !important;
+  border-radius: 14px !important;
+}
+
+/* botão primário: verde alienígena com brilho */
+.bg-accent {
+  box-shadow: 0 0 18px rgb(61 255 136 / .35), 0 2px 0 rgb(0 0 0 / .4);
+}
+
+/* ===== componentes do tema (visuais, sem tocar em lógica) ===== */
+
+/* letreiro de transmissão - overflow contido no mobile */
+.a51-marquee {
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+}
+.a51-marquee-track {
+  display: inline-flex;
+  gap: 2.5rem;
+  width: max-content;
+  white-space: nowrap;
+  animation: a51-scroll 26s linear infinite;
+}
+@keyframes a51-scroll {
+  to { transform: translateX(-50%); }
+}
+
+/* carimbo SIGILO rotacionado */
+.a51-stamp {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .28em;
+  color: #FF5A4D;
+  border: 2px solid rgb(255 90 77 / .75);
+  border-radius: 6px;
+  padding: .35rem .8rem .3rem 1.05rem;
+  transform: rotate(-6deg);
+  text-shadow: 0 0 10px rgb(255 90 77 / .35);
+  box-shadow: 0 0 16px rgb(255 90 77 / .15), inset 0 0 12px rgb(255 90 77 / .08);
+}
+
+/* disco voador com brilho pulsante */
+.a51-ufo {
+  filter: drop-shadow(0 0 18px rgb(61 255 136 / .55));
+  animation: a51-hover 4.5s ease-in-out infinite;
+}
+@keyframes a51-hover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* eyebrow mono de terminal */
+.a51-eyebrow {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: .68rem;
+  letter-spacing: .32em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  text-shadow: 0 0 12px rgb(61 255 136 / .5);
 }
