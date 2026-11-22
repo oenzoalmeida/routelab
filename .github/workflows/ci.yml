@@ -28,3 +28,39 @@ jobs:
         run: npm test -- --passWithNoTests
       - name: Build
         run: npm run build
+
+  db-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: p51_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/p51_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stub do schema auth (CI, sem Supabase)
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/stub_auth_ci.sql
+      - name: Papéis do Supabase usados pela migração
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "create role authenticated nologin; create role anon nologin; create role service_role nologin;"
+      - name: Aplicar migração
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/0001_init.sql
+      - name: Usuários de teste
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/seed_usuarios_ci.sql
+      - name: Suíte de regras críticas (T1-T9, sem FAIL)
+        run: |
+          output=$(psql "$DATABASE_URL" -f supabase/tests/regras_criticas.sql 2>&1)
+          echo "$output"
+          echo "$output" | grep -q "PASS T9" || { echo "Suite não chegou ao fim"; exit 1; }
+          ! echo "$output" | grep -q "FAIL" || { echo "Suite com FAIL"; exit 1; }
