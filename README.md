@@ -1,4 +1,4 @@
-# 🛸 Passaporte Área 51
+# Passaporte Área 51
 
 Aplicativo web de gamificação para registrar, reconhecer e incentivar a participação
 em eventos, reuniões, projetos e iniciativas da comunidade Área 51.
@@ -14,12 +14,12 @@ em eventos, reuniões, projetos e iniciativas da comunidade Área 51.
 
 | Módulo | Descrição |
 |---|---|
-| Autenticação | Cadastro/login por e-mail; novo usuário nasce como **Participante** |
-| Perfis | Participante, Organizador e Admin — papéis concedidos manualmente, com auditoria |
+| Autenticação | Cadastro/login por e-mail; novas contas recebem o perfil **Participante** |
+| Perfis | Participante, Organizador e Admin (papéis concedidos manualmente, com auditoria) |
 | Eventos | CRUD pelo organizador, capacidade, status, link "Adicionar ao Google Agenda" |
 | Inscrições | RPC atômica: bloqueia duplicidade e respeita capacidade mesmo com acessos simultâneos |
 | Presença | Confirmação manual pelo organizador do evento (ou admin); um único carimbo por evento |
-| Carimbos | Inscrito, Presença, Ideador, Colaborador, Executor — concessão/revogação auditadas |
+| Carimbos | Inscrito, Presença, Ideador, Colaborador, Executor (concessões e revogações auditadas) |
 | Passaporte | Página individual com galeria de carimbos e histórico de inscrições |
 | Ideias | Kanban (Ideação → Planejamento → Agendamento → Execução) com histórico de mudanças |
 | Admin | Indicadores reais, gestão de papéis, revogação de carimbos |
@@ -52,13 +52,13 @@ select public.promote_initial_admin('email-do-admin@exemplo.com');
 ## Testes
 
 ```bash
-npm run test        # Vitest — lógica de domínio (executado localmente)
+npm run test        # Vitest: lógica de domínio (executado localmente)
 npm run typecheck   # verificação de tipos (executado localmente)
 npm run build       # build de produção (executado localmente)
 npm run lint        # ESLint
 ```
 
-A suite SQL (`supabase/tests/regras_criticas.sql`) valida no banco: duplicidade de
+A suíte SQL (`supabase/tests/regras_criticas.sql`) valida no banco: duplicidade de
 inscrição, capacidade, presença única, auto-carimbo, revogação restrita a admin,
 elevação de privilégios e auditoria.
 
@@ -67,14 +67,14 @@ elevação de privilégios e auditoria.
 - Row Level Security em todas as tabelas.
 - Operações críticas (inscrição, presença, carimbos, papéis, etapas de ideias)
   acontecem **apenas** via funções `SECURITY DEFINER` que revalidam o papel do
-  chamador — o frontend nunca é confiado.
+  chamador, sem confiar nas permissões informadas pelo frontend.
 - Auditoria (`audit_log`) de concessões, revogações, promoções e movimentações.
 - Apenas a **anon key** vai para o frontend; a service_role nunca é versionada.
 
 ## Publicação na Vercel
 
 1. Suba o repositório para o GitHub (privado recomendado).
-2 Em https://vercel.com, importe o repositório (framework: Vite — detectado
+2 Em https://vercel.com, importe o repositório (framework: Vite, detectado
    automaticamente).
 3. Adicione as variáveis de ambiente `VITE_SUPABASE_URL` e
    `VITE_SUPABASE_ANON_KEY` em Project → Settings → Environment Variables.
@@ -83,5 +83,5 @@ elevação de privilégios e auditoria.
 
 ## Documentação
 
-- [docs/ARQUITETURA.md](docs/ARQUITETURA.md) — decisões e modelo de dados
-- [docs/DEPLOY.md](docs/DEPLOY.md) — passo a passo de publicação
+- [docs/ARQUITETURA.md](docs/ARQUITETURA.md): decisões e modelo de dados
+- [docs/DEPLOY.md](docs/DEPLOY.md): passo a passo de publicação
