@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -28,3 +32,54 @@ jobs:
         run: npm test -- --passWithNoTests
       - name: Build
         run: npm run build
+      - name: Auditoria de dependências (somente relatório, sem atualizar nada)
+        run: npm audit --omit=dev --audit-level=high || echo "npm audit reportou achados (veja acima); nenhuma atualização automática"
+
+  db-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: p51_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/p51_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stub do schema auth (CI, sem Supabase)
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/stub_auth_ci.sql
+      - name: Papéis do Supabase usados pela migração
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "create role authenticated nologin; create role anon nologin; create role service_role nologin; grant usage on schema auth to anon, authenticated, service_role;"
+      - name: Aplicar migração
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/0001_init.sql
+      - name: Aplicar migração corretiva 0002
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/0002_hardening.sql
+      - name: Usuários de teste
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/seed_usuarios_ci.sql
+      - name: Suíte de regras críticas (T1-T9; qualquer erro ou FAIL reprova)
+        run: |
+          set -o pipefail
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/regras_criticas.sql 2>&1 | tee /tmp/regras.log
+          grep -q "PASS T9" /tmp/regras.log || { echo "Suíte não chegou ao fim"; exit 1; }
+          if grep -q "FAIL" /tmp/regras.log; then echo "Suíte com FAIL"; exit 1; fi
+      - name: Hardening 0002 (privilégios, RLS, escalada; qualquer erro ou FAIL reprova)
+        run: |
+          set -o pipefail
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/hardening_0002.sql 2>&1 | tee /tmp/hard.log
+          grep -q "PASS H12" /tmp/hard.log || { echo "Suíte de hardening não chegou ao fim"; exit 1; }
+          if grep -q "FAIL" /tmp/hard.log; then echo "Suíte de hardening com FAIL"; exit 1; fi
+      - name: Reaplicar 0002 (idempotência) e rollback seguro
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/0002_hardening.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/rollback/0002_down.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -At -c "select count(*) from information_schema.routine_privileges where specific_schema='public' and grantee in ('anon','PUBLIC') and routine_name in ('promote_initial_admin','log_action','handle_new_user')" | grep -qx 0 || { echo "Rollback devolveu privilégio indevido"; exit 1; }
