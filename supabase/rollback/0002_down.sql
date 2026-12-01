@@ -3,7 +3,7 @@
 -- endurecidos ficam como estão (reverter privilégios reabriria promote_initial_admin
 -- e log_action). Só remove as políticas novas e restaura as originais da 0001.
 -- Não altera tabelas nem dados.
-drop policy if exists "perfil: admin lê todos; organizador lê inscritos dos seus eventos" on public.profiles;
+drop policy if exists "perfil: admin lê todos; organizador lê seus inscritos" on public.profiles;
 drop policy if exists "perfil: organizador e admin leem todos" on public.profiles;
 drop policy if exists "ideias: participante cria a sua" on public.ideas;
 create policy "ideias: participante cria a sua"
