@@ -33,7 +33,7 @@ export default function OrganizerPage() {
   const loadAttendees = useCallback(async (eventId: string) => {
     const { data, error } = await supabase
       .from('registrations')
-      .select('id, event_id, user_id, status, attendance_confirmed_at, user:profiles!registrations_user_id_fkey(display_name)')
+      .select('id, event_id, user_id, status, registered_at, attendance_confirmed_at, user:profiles!registrations_user_id_fkey(display_name)')
       .eq('event_id', eventId)
       .order('registered_at', { ascending: true });
     if (error) setError(error.message);
