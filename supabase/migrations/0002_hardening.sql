@@ -109,6 +109,17 @@ create policy "ideias: participante cria a sua"
   on public.ideas for insert
   with check (author_id = auth.uid() and stage = 'ideacao');
 
+-- DB-02 (comprovado pelo CI): a política de UPDATE de profiles consultava a
+-- própria tabela (subselect em profiles) e o Postgres aborta com 42P17
+-- "infinite recursion detected in policy". Troca pelo auxiliar SECURITY
+-- DEFINER my_role(), que não passa por RLS. Papel continua não editável
+-- (o grant de UPDATE é só da coluna display_name).
+drop policy if exists "perfil próprio: atualizar nome" on public.profiles;
+create policy "perfil próprio: atualizar nome"
+  on public.profiles for update
+  using (auth.uid() = id)
+  with check (id = auth.uid() and role = public.my_role());
+
 -- Perfis (menor privilégio): o admin lê todos (painel de papéis); o
 -- organizador lê SÓ os perfis de quem tem inscrição em evento dele (lista
 -- de presença). Participante continua vendo só o próprio perfil.
