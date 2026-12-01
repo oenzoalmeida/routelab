@@ -11,6 +11,8 @@ begin
     execute format('alter table %s enable row level security', cmd.object_identity);
   end loop;
 end $f$;
+-- Reproduz o ACL da função da plataforma (executável por PUBLIC, anon e authenticated).
+grant execute on function public.rls_auto_enable() to public, anon, authenticated;
 create event trigger h3_rls_auto on ddl_command_end when tag in ('CREATE TABLE') execute function public.rls_auto_enable();
 
 do $$
