@@ -17,3 +17,9 @@ create policy "ideias: autor edita título/descrição"
   on public.ideas for update
   using (author_id = auth.uid() or public.is_organizer());
 drop view if exists public.public_names;
+-- Política de atualização de nome volta à forma da 0001 (a original tem recursão: use só se necessário).
+drop policy if exists "perfil próprio: atualizar nome" on public.profiles;
+create policy "perfil próprio: atualizar nome"
+  on public.profiles for update
+  using (auth.uid() = id)
+  with check (id = auth.uid() and role = public.my_role());
