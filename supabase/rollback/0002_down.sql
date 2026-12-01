@@ -1,9 +1,18 @@
--- Reversão da 0002 (volta aos privilégios padrão do Supabase).
--- ATENÇÃO: isto também devolve o EXECUTE inseguro de promote_initial_admin e log_action
--- a anon/authenticated. Se reverter, revogue de novo logo em seguida.
--- Não restaura as versões antigas das funções (as novas são compatíveis).
-alter default privileges for role postgres in schema public grant execute on functions to public, anon, authenticated;
-grant all on all tables in schema public to anon, authenticated;
-grant all on all sequences in schema public to anon, authenticated;
-grant execute on all functions in schema public to anon, authenticated;
+-- Reversão SEGURA da 0002.
+-- Não devolve nenhum privilégio a PUBLIC, anon ou authenticated: os privilégios
+-- endurecidos ficam como estão (reverter privilégios reabriria promote_initial_admin
+-- e log_action). Só remove as políticas novas e restaura as originais da 0001.
+-- Não altera tabelas nem dados.
+drop policy if exists "perfil: admin lê todos; organizador lê inscritos dos seus eventos" on public.profiles;
 drop policy if exists "perfil: organizador e admin leem todos" on public.profiles;
+drop policy if exists "ideias: participante cria a sua" on public.ideas;
+create policy "ideias: participante cria a sua"
+  on public.ideas for insert with check (author_id = auth.uid());
+drop policy if exists "organizador edita seus eventos; admin edita todos" on public.events;
+create policy "organizador edita seus eventos; admin edita todos"
+  on public.events for update
+  using (organizer_id = auth.uid() or public.is_admin());
+drop policy if exists "ideias: autor edita título/descrição" on public.ideas;
+create policy "ideias: autor edita título/descrição"
+  on public.ideas for update
+  using (author_id = auth.uid() or public.is_organizer());
