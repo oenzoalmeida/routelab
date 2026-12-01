@@ -16,3 +16,4 @@ drop policy if exists "ideias: autor edita título/descrição" on public.ideas;
 create policy "ideias: autor edita título/descrição"
   on public.ideas for update
   using (author_id = auth.uid() or public.is_organizer());
+drop view if exists public.public_names;
