@@ -64,6 +64,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/0001_init.sql
       - name: Aplicar migração corretiva 0002
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/0002_hardening.sql
+      - name: Aplicar migração corretiva 0003
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/0003_rls_auto_enable.sql
       - name: Usuários de teste
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/seed_usuarios_ci.sql
       - name: Suíte de regras críticas (T1-T9; qualquer erro ou FAIL reprova)
@@ -83,3 +85,9 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/0002_hardening.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/rollback/0002_down.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -At -c "select count(*) from information_schema.routine_privileges where specific_schema='public' and grantee in ('anon','PUBLIC') and routine_name in ('promote_initial_admin','log_action','handle_new_user')" | grep -qx 0 || { echo "Rollback devolveu privilégio indevido"; exit 1; }
+      - name: Teste da 0003 (rls_auto_enable; qualquer erro ou FAIL reprova)
+        run: |
+          set -o pipefail
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/hardening_0003.sql 2>&1 | tee /tmp/h3.log
+          grep -q "PASS H19: fim" /tmp/h3.log || { echo "Teste 0003 não chegou ao fim"; exit 1; }
+          if grep -q "FAIL" /tmp/h3.log; then echo "Teste 0003 com FAIL"; exit 1; fi
