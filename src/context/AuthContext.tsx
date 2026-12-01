@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { isConfigured, supabase } from '../lib/supabase';
 import { classifyProfileResult } from '../lib/profileState';
+import { classifySignUp, createRequestGate, signInErrorMessage } from '../lib/authFlow';
 import type { Profile, UserRole } from '../lib/types';
 
 export type AuthStatus = 'loading' | 'signed_out' | 'ready' | 'no_profile' | 'error';
@@ -19,31 +20,33 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-function errorMessage(err: unknown): string {
-  const e = err as { message?: string };
-  if (e?.message?.includes('Invalid login credentials')) return 'E-mail ou senha incorretos.';
-  if (e?.message?.includes('Email not confirmed')) return 'Confirme seu e-mail antes de entrar.';
-  return e?.message ?? 'Erro inesperado.';
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [profileError, setProfileError] = useState<string | null>(null);
   // Identifica a consulta mais recente: respostas antigas são descartadas.
-  const requestId = useRef(0);
+  const gate = useRef(createRequestGate()).current;
   const userIdRef = useRef<string | null>(null);
+  // Numera os eventos de auth: um evento adiado que ficou velho é ignorado.
+  const eventSeq = useRef(0);
 
   const clear = useCallback(() => {
-    requestId.current += 1;
+    gate.invalidate();
+    eventSeq.current += 1;
     userIdRef.current = null;
     setProfile(null);
     setProfileError(null);
     setStatus('signed_out');
-  }, []);
+  }, [gate]);
 
   const loadProfile = useCallback(async (userId: string) => {
-    const mine = ++requestId.current;
+    const mine = gate.next();
+    // Troca de usuário: nunca mostrar o perfil do usuário anterior enquanto carrega.
+    if (userIdRef.current !== userId) {
+      setProfile(null);
+      setProfileError(null);
+      setStatus('loading');
+    }
     userIdRef.current = userId;
     let result;
     try {
@@ -56,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       result = classifyProfileResult(null, err as { message?: string });
     }
-    if (mine !== requestId.current) return; // resposta obsoleta
+    if (!gate.isCurrent(mine)) return; // resposta obsoleta
     if (result.status === 'ready') {
       setProfile(result.profile);
       setProfileError(null);
@@ -70,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfileError(result.message);
       setStatus('error');
     }
-  }, []);
+  }, [gate]);
 
   useEffect(() => {
     if (!isConfigured) {
@@ -78,24 +81,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     let active = true;
+    const started = gate.snapshot();
     supabase.auth
       .getSession()
       .then(({ data, error }) => {
-        if (!active) return;
+        // Se um evento de auth já mudou o estado, esta resposta tardia é velha.
+        if (!active || gate.snapshot() !== started) return;
         if (error || !data.session) clear();
         else void loadProfile(data.session.user.id);
       })
       .catch(() => { if (active) clear(); });
     const { data: sub } = supabase.auth.onAuthStateChange((_evt, session) => {
+      const seq = ++eventSeq.current;
       // Não chamar o Supabase de dentro do callback: adia para fora dele.
       setTimeout(() => {
-        if (!active) return;
+        if (!active || seq !== eventSeq.current) return;
         if (session) void loadProfile(session.user.id);
         else clear();
       }, 0);
     });
     return () => { active = false; sub.subscription.unsubscribe(); };
-  }, [clear, loadProfile]);
+  }, [clear, loadProfile, gate]);
 
   const reloadProfile = useCallback(() => {
     if (userIdRef.current) {
@@ -106,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signIn(email: string, password: string) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(errorMessage(error));
+    if (error) throw new Error(signInErrorMessage(error));
   }
 
   async function signUp(email: string, password: string, displayName: string) {
@@ -115,12 +121,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
       options: { data: { display_name: displayName } },
     });
-    if (error) throw new Error(errorMessage(error));
-    // Com confirmação ligada, e-mail já cadastrado volta sem identidades.
-    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      throw new Error('Este e-mail já está cadastrado. Tente entrar.');
-    }
-    return { needsEmailConfirmation: !data.session };
+    const outcome = classifySignUp(data, error);
+    if (outcome.kind === 'error') throw new Error(outcome.message);
+    // Mesmo desfecho para e-mail novo e já cadastrado (não revela cadastros).
+    return { needsEmailConfirmation: outcome.kind === 'confirmation' };
   }
 
   async function signOut() {
