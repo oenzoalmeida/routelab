@@ -10,6 +10,12 @@
 - PostgREST/JWT reais, schema `auth` real e a trigger em `auth.users`.
 - `default privileges` do dono `supabase_admin` (no CI só existe `postgres`).
 - Extensões e roles internas do Supabase, e-mail de confirmação (SMTP) e sessão do navegador.
-- Homologação funcional no app com usuários de teste: depende de autorização do Enzo.
+- Homologação funcional no app com usuários de teste: autorizada pelo Enzo em 01/12 (somente contas fictícias, e-mails sob controle dele).
 
 CI verde não substitui a verificação dos privilégios efetivos no projeto Supabase criado.
+
+## Ambiente de homologação (preview)
+
+O preview da branch `fix/242-manutencao-corretiva` usa o Supabase gratuito do projeto
+(variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, somente URL e chave pública,
+configuradas apenas para esta branch). Produção e domínio principal não foram alterados.
