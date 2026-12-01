@@ -124,7 +124,8 @@ create policy "perfil próprio: atualizar nome"
 -- organizador lê SÓ os perfis de quem tem inscrição em evento dele (lista
 -- de presença). Participante continua vendo só o próprio perfil.
 drop policy if exists "perfil: organizador e admin leem todos" on public.profiles;
-create policy "perfil: admin lê todos; organizador lê inscritos dos seus eventos"
+drop policy if exists "perfil: admin lê todos; organizador lê seus inscritos" on public.profiles;
+create policy "perfil: admin lê todos; organizador lê seus inscritos"
   on public.profiles for select
   using (
     public.is_admin()
