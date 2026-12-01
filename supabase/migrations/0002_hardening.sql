@@ -167,3 +167,16 @@ begin
 end;
 $$;
 revoke all on function public.promote_initial_admin(text) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- 5. NOMES DE ORGANIZADORES E AUTORES (sem ampliar acesso a profiles)
+-- View só com id e display_name, só de quem organiza evento ou autora
+-- ideia. Sem papel, sem datas. Só authenticated lê.
+-- ---------------------------------------------------------------------
+create or replace view public.public_names as
+  select p.id, p.display_name
+  from public.profiles p
+  where p.id in (select organizer_id from public.events)
+     or p.id in (select author_id from public.ideas);
+revoke all on public.public_names from public, anon, authenticated;
+grant select on public.public_names to authenticated;
