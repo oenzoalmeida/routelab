@@ -41,9 +41,25 @@ grant execute on function public.my_role() to authenticated;
 grant execute on function public.is_admin() to authenticated;
 grant execute on function public.is_organizer() to authenticated;
 
--- Funções futuras no schema public não nascem executáveis por clientes.
+-- Funções futuras não nascem executáveis por clientes. Cobre o padrão global
+-- (PUBLIC recebe EXECUTE em toda função nova) e o do schema public, para os
+-- donos que criam objetos no Supabase (postgres e, se existir, supabase_admin).
+alter default privileges for role postgres revoke execute on functions from public;
 alter default privileges for role postgres in schema public
   revoke execute on functions from public, anon, authenticated;
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'supabase_admin') then
+    begin
+      execute 'alter default privileges for role supabase_admin revoke execute on functions from public';
+      execute 'alter default privileges for role supabase_admin in schema public revoke execute on functions from public, anon, authenticated';
+      execute 'alter default privileges for role supabase_admin in schema public revoke all on tables from anon, authenticated';
+      execute 'alter default privileges for role supabase_admin in schema public revoke all on sequences from anon, authenticated';
+    exception when insufficient_privilege then
+      raise notice 'sem permissão para ajustar default privileges de supabase_admin; confira pg_default_acl';
+    end;
+  end if;
+end $$;
 
 -- ---------------------------------------------------------------------
 -- 2. TABELAS: privilégios mínimos (RLS continua valendo por cima)
@@ -58,7 +74,8 @@ grant select on public.profiles, public.events, public.registrations, public.sta
 grant update (display_name) on public.profiles to authenticated;
 grant insert, update, delete on public.events to authenticated;
 -- Ideias: criar; editar só título e descrição (etapa só via move_idea).
-grant insert on public.ideas to authenticated;
+-- Criação: só título, descrição e autor; a etapa nasce 'ideacao' pelo default.
+grant insert (title, description, author_id) on public.ideas to authenticated;
 grant update (title, description) on public.ideas to authenticated;
 -- Configurações: a política já limita a admin.
 grant insert, update, delete on public.app_settings to authenticated;
@@ -86,11 +103,26 @@ create policy "ideias: autor edita título/descrição"
   using (author_id = auth.uid() or public.is_organizer())
   with check (author_id = auth.uid() or public.is_organizer());
 
--- Perfis: organizador e admin enxergam todos (lista de presença, painel
--- admin e métricas). Participante continua vendo só o próprio perfil.
-create policy "perfil: organizador e admin leem todos"
+-- Ideias: criar só como o próprio autor e só na etapa inicial.
+drop policy if exists "ideias: participante cria a sua" on public.ideas;
+create policy "ideias: participante cria a sua"
+  on public.ideas for insert
+  with check (author_id = auth.uid() and stage = 'ideacao');
+
+-- Perfis (menor privilégio): o admin lê todos (painel de papéis); o
+-- organizador lê SÓ os perfis de quem tem inscrição em evento dele (lista
+-- de presença). Participante continua vendo só o próprio perfil.
+drop policy if exists "perfil: organizador e admin leem todos" on public.profiles;
+create policy "perfil: admin lê todos; organizador lê inscritos dos seus eventos"
   on public.profiles for select
-  using (public.is_organizer());
+  using (
+    public.is_admin()
+    or exists (
+      select 1 from public.registrations r
+      join public.events e on e.id = r.event_id
+      where r.user_id = profiles.id and e.organizer_id = auth.uid()
+    )
+  );
 
 -- ---------------------------------------------------------------------
 -- 4. FUNÇÕES CORRIGIDAS
@@ -119,14 +151,18 @@ returns void
 language plpgsql
 security definer set search_path = public
 as $$
-declare v_id uuid;
+declare v_id uuid; v_rows int;
 begin
+  -- Serializa chamadas simultâneas: só uma passa por vez.
+  perform pg_advisory_xact_lock(hashtext('promote_initial_admin'));
   if exists (select 1 from public.profiles where role = 'admin') then
     raise exception 'Já existe um administrador. Use set_user_role.';
   end if;
-  select id into v_id from auth.users where lower(email) = lower(p_email);
+  select id into v_id from auth.users where lower(email) = lower(trim(p_email));
   if v_id is null then raise exception 'Usuário ainda não se cadastrou'; end if;
   update public.profiles set role = 'admin', updated_at = now() where id = v_id;
+  get diagnostics v_rows = row_count;
+  if v_rows <> 1 then raise exception 'Perfil do usuário não existe'; end if;
   perform public.log_action('promote_initial_admin', 'profile', v_id, jsonb_build_object('email', p_email));
 end;
 $$;
