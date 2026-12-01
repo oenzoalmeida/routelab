@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Alert, Button, Card, Input } from '../components/ui';
+import { SIGNUP_CONFIRMATION_MESSAGE, canLeaveLogin } from '../lib/authFlow';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function LoginPage() {
   usePageTitle('Entrar');
-  const { signIn, signUp, profile, status, profileError } = useAuth();
+  const { signIn, signUp, profile, status, profileError, reloadProfile } = useAuth();
   const nav = useNavigate();
   const [mode, setMode] = useState<'entrar' | 'criar'>('entrar');
   const [email, setEmail] = useState('');
@@ -18,8 +19,8 @@ export default function LoginPage() {
 
   // Só sai da tela de login quando o perfil estiver realmente carregado.
   useEffect(() => {
-    if (profile) nav('/eventos', { replace: true });
-  }, [profile, nav]);
+    if (canLeaveLogin(status, !!profile)) nav('/eventos', { replace: true });
+  }, [status, profile, nav]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,7 +32,7 @@ export default function LoginPage() {
       } else {
         const { needsEmailConfirmation } = await signUp(email, password, name);
         if (needsEmailConfirmation) {
-          setInfo('Conta criada! Verifique seu e-mail para confirmar e depois entre.');
+          setInfo(SIGNUP_CONFIRMATION_MESSAGE);
           setMode('entrar');
         } else {
           setInfo('Conta criada! Carregando seu perfil…');
@@ -88,7 +89,10 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)} minLength={6} required />
           {error && <Alert kind="error">{error}</Alert>}
           {!error && (status === 'error' || status === 'no_profile') && profileError && (
-            <Alert kind="error">{profileError}</Alert>
+            <Alert kind="error">
+              {profileError}{' '}
+              <button type="button" className="underline" onClick={reloadProfile}>Tentar novamente</button>
+            </Alert>
           )}
           {info && <Alert kind="success">{info}</Alert>}
           <Button type="submit" disabled={busy} className="w-full">
