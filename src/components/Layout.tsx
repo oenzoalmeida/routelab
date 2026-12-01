@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { isConfigured } from '../lib/supabase';
@@ -8,6 +9,17 @@ const link = ({ isActive }: { isActive: boolean }) =>
 export default function Layout() {
   const { profile, role, signOut } = useAuth();
   const nav = useNavigate();
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  async function handleSignOut() {
+    setSignOutError(null);
+    try {
+      await signOut();
+      nav('/entrar');
+    } catch (err) {
+      setSignOutError((err as Error).message);
+    }
+  }
 
   return (
     <div className="min-h-screen">
@@ -40,7 +52,7 @@ export default function Layout() {
             <div className="flex items-center gap-3 text-sm">
               <span className="text-ink/70">{profile.display_name}</span>
               <button
-                onClick={async () => { await signOut(); nav('/entrar'); }}
+                onClick={() => void handleSignOut()}
                 className="inline-flex min-h-11 items-center rounded-lg border border-white/40 px-3 py-1.5 text-ink/70 transition duration-150 hover:text-ink active:scale-[0.97] motion-reduce:transform-none"
               >
                 Sair
@@ -49,6 +61,9 @@ export default function Layout() {
           ) : null}
         </div>
       </header>
+      {signOutError && (
+        <div role="alert" className="bg-red-500/15 px-4 py-2 text-center text-xs text-red-200">{signOutError}</div>
+      )}
       <main id="conteudo" className="mx-auto max-w-5xl px-4 py-6">
         <Outlet />
       </main>
