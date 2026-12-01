@@ -230,6 +230,17 @@ begin
   if r like 'ERR:%' then raise notice 'PASS H17e: não-admin não altera papel'; else raise exception 'FAIL H17e: %', r; end if;
   update public.profiles set role = 'participante' where id = v_part;
 
+  -- H18: nomes de organizador/autor via view, sem vazar outros perfis nem o papel.
+  if pg_temp.val('authenticated', v_part, format('select display_name from public.public_names where id = %L', v_org)) is not null then
+    raise notice 'PASS H18a: participante vê o nome do organizador do evento'; else raise exception 'FAIL H18a'; end if;
+  if pg_temp.val('authenticated', v_org, format('select count(*)::text from public.public_names where id = %L', v_admin)) = '0' then
+    raise notice 'PASS H18b: quem não organiza nem autora não aparece'; else raise exception 'FAIL H18b'; end if;
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='public_names' and column_name not in ('id','display_name')) then
+    raise exception 'FAIL H18c: view expõe colunas extras';
+  end if;
+  r := pg_temp.try('anon', null, 'select * from public.public_names');
+  if r = 'ERR:42501' then raise notice 'PASS H18d: anon sem acesso à view'; else raise exception 'FAIL H18d: %', r; end if;
+
   raise notice 'PASS H12: fim da suíte de hardening';
 end $$;
 
