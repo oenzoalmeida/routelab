@@ -18,6 +18,8 @@ export default function PassportPage() {
   useEffect(() => {
     if (!profile) return;
     let active = true;
+    // Limpa dados anteriores (outro usuário ou nova tentativa) antes de carregar.
+    setStamps(null); setHistory(null); setError(null); setHistoryError(null);
     Promise.all([
       supabase.from('stamps').select('*').eq('user_id', profile.id).order('granted_at', { ascending: false }),
       supabase
@@ -37,6 +39,10 @@ export default function PassportPage() {
         setHistoryError(null);
         setHistory((r.data as unknown as Registration[]) ?? []);
       }
+    }).catch(() => {
+      if (!active) return;
+      setError('Não foi possível carregar seus carimbos. Tente novamente.');
+      setHistoryError('Não foi possível carregar seu histórico de inscrições. Tente novamente.');
     });
     return () => { active = false; };
   }, [profile]);
