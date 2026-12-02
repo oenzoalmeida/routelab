@@ -4,9 +4,11 @@ import type { Event, Registration } from '../lib/types';
 import { formatDateTime } from '../lib/utils';
 import { Alert, Button, Card, Input, Spinner } from '../components/ui';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { useAuth } from '../context/AuthContext';
 
 export default function OrganizerPage() {
   usePageTitle('Organização');
+  const { profile, role } = useAuth();
   const [myEvents, setMyEvents] = useState<Event[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [attendees, setAttendees] = useState<Registration[] | null>(null);
@@ -20,13 +22,15 @@ export default function OrganizerPage() {
   const [busy, setBusy] = useState(false);
 
   const loadEvents = useCallback(async () => {
-    const { data, error } = await supabase
+    let query = supabase
       .from('events')
       .select('id, title, status, starts_at, capacity')
       .order('starts_at', { ascending: false });
+    if (role !== 'admin' && profile?.id) query = query.eq('organizer_id', profile.id);
+    const { data, error } = await query;
     if (error) setError(error.message);
     setMyEvents(data as Event[]);
-  }, []);
+  }, [role, profile?.id]);
 
   useEffect(() => { void loadEvents(); }, [loadEvents]);
 
