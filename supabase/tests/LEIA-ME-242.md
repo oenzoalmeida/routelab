@@ -19,3 +19,6 @@ CI verde não substitui a verificação dos privilégios efetivos no projeto Sup
 O preview da branch `fix/242-manutencao-corretiva` usa o Supabase gratuito do projeto
 (variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, somente URL e chave pública,
 configuradas apenas para esta branch). Produção e domínio principal não foram alterados.
+
+## Migrações 0004 e 0005 no CI
+O job `db-rules` aplica 0001 a 0005 e roda `carimbos_0005.sql` (casos C0-C12, exige o marcador `PASS C12` e nenhum `FAIL`). Regra: migração só é aplicada ao Supabase depois do CI verde. Veja `docs/HOMOLOGACAO-242.md`.
