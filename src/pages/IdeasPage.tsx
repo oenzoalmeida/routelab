@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { fetchNames, pickName } from '../lib/names';
 import { useAuth } from '../context/AuthContext';
 import type { Idea, IdeaStage } from '../lib/types';
 import { canMoveIdea, IDEA_STAGES } from '../lib/utils';
@@ -21,7 +22,9 @@ export default function IdeasPage() {
       .select('id, title, description, author_id, stage, created_at, author:profiles!ideas_author_id_fkey(display_name)')
       .order('created_at', { ascending: false });
     if (error) setError(error.message);
-    setIdeas(data as unknown as Idea[]);
+    const list = (data as unknown as Idea[]) ?? [];
+    const names = await fetchNames(list.map((i) => i.author_id));
+    setIdeas(data ? list.map((i) => ({ ...i, author: pickName(i.author, i.author_id, names) as Idea['author'] })) : (data as unknown as Idea[]));
   }
 
   useEffect(() => { void load(); }, []);

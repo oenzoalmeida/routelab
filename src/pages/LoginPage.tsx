@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Alert, Button, Card, Input } from '../components/ui';
+import { SIGNUP_CONFIRMATION_MESSAGE, canLeaveLogin } from '../lib/authFlow';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function LoginPage() {
   usePageTitle('Entrar');
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, profile, status, profileError, reloadProfile } = useAuth();
   const nav = useNavigate();
   const [mode, setMode] = useState<'entrar' | 'criar'>('entrar');
   const [email, setEmail] = useState('');
@@ -16,17 +17,26 @@ export default function LoginPage() {
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Só sai da tela de login quando o perfil estiver realmente carregado.
+  useEffect(() => {
+    if (canLeaveLogin(status, !!profile)) nav('/eventos', { replace: true });
+  }, [status, profile, nav]);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null); setInfo(null); setBusy(true);
     try {
       if (mode === 'entrar') {
         await signIn(email, password);
-        nav('/eventos');
+        // A navegação acontece no efeito acima, após o perfil carregar.
       } else {
-        await signUp(email, password, name);
-        setInfo('Conta criada! Verifique seu e-mail para confirmar e depois entre.');
-        setMode('entrar');
+        const { needsEmailConfirmation } = await signUp(email, password, name);
+        if (needsEmailConfirmation) {
+          setInfo(SIGNUP_CONFIRMATION_MESSAGE);
+          setMode('entrar');
+        } else {
+          setInfo('Conta criada! Carregando seu perfil…');
+        }
       }
     } catch (err) {
       setError((err as Error).message);
@@ -78,6 +88,12 @@ export default function LoginPage() {
           <Input type="password" placeholder="Senha (mín. 6 caracteres)" value={password}
             onChange={(e) => setPassword(e.target.value)} minLength={6} required />
           {error && <Alert kind="error">{error}</Alert>}
+          {!error && (status === 'error' || status === 'no_profile') && profileError && (
+            <Alert kind="error">
+              {profileError}{' '}
+              <button type="button" className="underline" onClick={reloadProfile}>Tentar novamente</button>
+            </Alert>
+          )}
           {info && <Alert kind="success">{info}</Alert>}
           <Button type="submit" disabled={busy} className="w-full">
             {busy ? 'Aguarde…' : mode === 'entrar' ? 'Entrar' : 'Criar conta'}

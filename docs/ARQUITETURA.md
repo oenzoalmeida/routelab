@@ -46,7 +46,7 @@ Login → Evento → `register_for_event` → organizador vê inscritos →
 
 ## Decisões
 
-- **Carimbo Inscrito automático** desligado por padrão (`app_settings.auto_stamp_inscrito = false`);
+- **Carimbo Inscrito automático** ligado pela migração 0005 (`app_settings.auto_stamp_inscrito = true`, concedido por `register_for_event`, revogado por `cancel_registration`);
   quando habilitado, a própria RPC de inscrição o concede (idempotente).
 - **Sem pontuação/ranking** nesta versão, conforme regra do produto.
 - **QR Code**: a origem do carimbo já referencia o evento (`origin_id`), o que
@@ -59,3 +59,13 @@ Projeto padrão Vite/TS, sem abstrações proprietárias. Migrações SQL são
 idempotentes o suficiente para leitura sequencial; novas regras devem entrar
 como novas migrações (`0002_...`) e novas RPCs seguindo o mesmo padrão de
 revalidação de papel + `log_action`.
+
+## Carimbos automáticos (migração 0005, #242)
+- INSCRITO: concedido pelo banco na inscrição confirmada. Cancelar revoga o carimbo do evento; reinscrever reativa o mesmo registro, exceto se um admin o revogou. Único por (usuário, tipo, origem).
+- IDEADOR: um por usuário, na primeira ideia com título não vazio (trigger `grant_ideador_on_first_idea` e índice único parcial `stamps_ideador_unico`). Flag `app_settings.auto_stamp_ideador`.
+- PRESENÇA: só via `confirm_attendance` (organizador do evento ou admin).
+- COLABORADOR e EXECUTOR: sem alteração.
+- Nenhum carimbo é concedido pelo frontend; usuários não têm INSERT em `stamps`.
+- Meus eventos: a interface filtra por `organizer_id` para não-admin; inscrições, edição de evento e presença são limitadas ao organizador do evento (ou admin) por RLS/RPC.
+- Nome exibido: `handle_new_user` usa `display_name` do cadastro (metadata), com prefixo do e-mail só como fallback.
+- Evidências e incidente da aplicação antecipada da 0005: `docs/HOMOLOGACAO-242.md`.

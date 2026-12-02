@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { fetchNames, pickName } from '../lib/names';
 import { useAuth } from '../context/AuthContext';
 import type { Event, Registration } from '../lib/types';
 import { formatDateTime, googleCalendarUrl } from '../lib/utils';
@@ -20,7 +21,7 @@ export default function EventDetailPage() {
 
   const load = useCallback(async () => {
     if (!id) return;
-    const [{ data: ev }, { data: reg }, { count: c }] = await Promise.all([
+    const [{ data: ev }, { data: reg }, { data: c }] = await Promise.all([
       supabase
         .from('events')
         .select('id, title, description, starts_at, location, organizer_id, capacity, status, organizer:profiles!events_organizer_id_fkey(display_name)')
@@ -32,13 +33,14 @@ export default function EventDetailPage() {
         .eq('event_id', id)
         .eq('user_id', profile?.id ?? '')
         .maybeSingle(),
-      supabase
-        .from('registrations')
-        .select('id', { count: 'exact', head: true })
-        .eq('event_id', id)
-        .eq('status', 'confirmada'),
+      supabase.rpc('event_confirmed_count', { p_event_id: id }),
     ]);
-    setEvent(ev as unknown as Event);
+    const evt = ev as unknown as Event | null;
+    if (evt) {
+      const names = await fetchNames([evt.organizer_id]);
+      evt.organizer = pickName(evt.organizer, evt.organizer_id, names) as Event['organizer'];
+    }
+    setEvent(evt);
     setRegistration((reg as Registration) ?? null);
     setCount(c ?? 0);
     setLoading(false);

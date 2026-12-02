@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { fetchNames, pickName } from '../lib/names';
 import type { Event } from '../lib/types';
 import { formatDateTime } from '../lib/utils';
 import { Alert, Badge, Card, Spinner } from '../components/ui';
@@ -17,9 +18,11 @@ export default function EventsPage() {
       .select('id, title, description, starts_at, location, organizer_id, capacity, status, organizer:profiles!events_organizer_id_fkey(display_name)')
       .neq('status', 'rascunho')
       .order('starts_at', { ascending: true })
-      .then(({ data, error }) => {
-        if (error) setError(error.message);
-        else setEvents(data as unknown as Event[]);
+      .then(async ({ data, error }) => {
+        if (error) { setError(error.message); return; }
+        const list = data as unknown as Event[];
+        const names = await fetchNames(list.map((e) => e.organizer_id));
+        setEvents(list.map((e) => ({ ...e, organizer: pickName(e.organizer, e.organizer_id, names) as Event['organizer'] })));
       });
   }, []);
 
