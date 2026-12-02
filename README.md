@@ -85,3 +85,6 @@ elevação de privilégios e auditoria.
 
 - [docs/ARQUITETURA.md](docs/ARQUITETURA.md) — decisões e modelo de dados
 - [docs/DEPLOY.md](docs/DEPLOY.md) — passo a passo de publicação
+
+## Manutenção corretiva #242
+Carimbos INSCRITO e IDEADOR automáticos pelo banco (migração 0005), "Meus eventos" restrito ao organizador (admin vê tudo) e nome exibido vindo do cadastro. Detalhes e evidências em `docs/HOMOLOGACAO-242.md` e `docs/ARQUITETURA.md`. A suíte `supabase/tests/carimbos_0005.sql` roda no CI.
