@@ -6,3 +6,5 @@ dist/
 *.local
 .vercel
 coverage/
+test-results/
+playwright-report/
