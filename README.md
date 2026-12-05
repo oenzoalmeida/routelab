@@ -2,8 +2,6 @@
 
 Laboratório interativo para montar grafos, calcular rotas e comparar algoritmos. Você desenha vértices e arestas (direcionadas ou não, com peso de distância, tempo ou custo), escolhe origem e destino e vê BFS, DFS, Dijkstra, A* e Bellman-Ford rodando passo a passo, com contadores de trabalho e tempo.
 
-O projeto nasceu da reformulação do Passaporte Área 51. O repositório, a data de criação e todo o histórico Git foram mantidos. A versão anterior continua na branch `preserve/passaporte-area-51-v0.1`.
-
 ![Laboratório com o Dijkstra em execução](docs/screenshots/depois/01-laboratorio-dijkstra-passo-a-passo.png)
 
 ## O que faz
@@ -46,7 +44,7 @@ scripts/          gerador das referências (NetworkX), benchmark e captura de te
 docs/             arquitetura, algoritmos, metodologia e resultados
 ```
 
-Não há backend nem banco de dados. Os grafos têm dezenas ou centenas de vértices, cabem na memória da página e saem em JSON. Um servidor ou PostgreSQL só acrescentaria custo e superfície de ataque. O raciocínio completo está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+Não há backend nem banco de dados. Os grafos têm dezenas ou centenas de vértices, cabem na memória da página e saem em JSON. Um servidor ou PostgreSQL só adicionaria complexidade e superfície de ataque. O raciocínio completo está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ## Capturas de tela
 
