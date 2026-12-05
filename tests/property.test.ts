@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALGORITHMS, astar, bellmanFord, bfs, dijkstra } from '../src/algorithms';
+import { ALGORITHMS, astar, bellmanFord, bfs, dijkstra, heuristicScale } from '../src/algorithms';
 import { randomGraph, rng } from '../src/algorithms/generators';
 import { assertValidPath, bruteForce, floydWarshall } from './reference';
 
@@ -91,6 +91,32 @@ describe('grafos aleatórios contra Floyd-Warshall e enumeração exaustiva', ()
       expect(r.found).toBe(true);
       expect(r.path).toEqual(['n0']);
       expect(r.cost).toBe(0);
+    }
+  });
+});
+
+describe('heurística do A*', () => {
+  it('é admissível e consistente em 400 grafos aleatórios de pesos reais', () => {
+    for (let seed = 1; seed <= 400; seed++) {
+      const g = randomGraph({ nodes: 8, edges: 16, directed: seed % 2 === 0, integer: false, minWeight: 0.5, maxWeight: 40, seed: seed + 9000 });
+      const scale = heuristicScale(g);
+      const pos = new Map(g.nodes.map((n) => [n.id, n]));
+      const t = g.nodes[g.nodes.length - 1];
+      const h = (id: string) => {
+        const n = pos.get(id);
+        return n ? scale * Math.hypot(n.x - t.x, n.y - t.y) : 0;
+      };
+      // Consistência: h(u) <= peso(u,v) + h(v) para cada aresta (nos dois sentidos se não direcionado).
+      const arcs: [string, string, number][] = g.edges.map((e) => [e.from, e.to, e.weight]);
+      if (!g.directed) for (const e of g.edges) arcs.push([e.to, e.from, e.weight]);
+      for (const [u, v, w] of arcs) {
+        expect(h(u), `consistência seed ${seed} ${u}->${v}`).toBeLessThanOrEqual(w + h(v) + 1e-9);
+      }
+      // Admissibilidade: h(v) <= custo mínimo real de v ao destino (Dijkstra como referência).
+      for (const n of g.nodes) {
+        const r = dijkstra(g, n.id, t.id);
+        if (r.found) expect(h(n.id), `admissibilidade seed ${seed} ${n.id}`).toBeLessThanOrEqual((r.cost as number) + 1e-9);
+      }
     }
   });
 });
