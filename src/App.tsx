@@ -499,7 +499,7 @@ export function App() {
         {tab === 'docs' && <Docs />}
       </main>
       <footer className="foot">
-        RouteLab nasceu do repositório Passaporte Área 51 e preserva o histórico dele. Código aberto, sem servidor, sem coleta de dados.
+        Código aberto, sem servidor, sem coleta de dados.
       </footer>
     </div>
   );
