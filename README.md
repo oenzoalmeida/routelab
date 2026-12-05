@@ -2,6 +2,8 @@
 
 Laboratório interativo para montar grafos, calcular rotas e comparar algoritmos. Você desenha vértices e arestas (direcionadas ou não, com peso de distância, tempo ou custo), escolhe origem e destino e vê BFS, DFS, Dijkstra, A* e Bellman-Ford rodando passo a passo, com contadores de trabalho e tempo.
 
+No ar: https://routelab-self.vercel.app
+
 ![Laboratório com o Dijkstra em execução](docs/screenshots/depois/01-laboratorio-dijkstra-passo-a-passo.png)
 
 ## O que faz
@@ -64,3 +66,7 @@ Não há backend nem banco de dados. Os grafos têm dezenas ou centenas de vért
 - Distância, tempo e custo são rótulos. O RouteLab não converte uma unidade em outra nem usa dados reais de mapas.
 - O RouteLab resolve menor caminho entre dois vértices. Roteamento com várias paradas, caixeiro-viajante e problemas de frota são NP-difíceis e não estão aqui.
 - Os tempos dependem do navegador e da máquina. Compare algoritmos entre si na mesma execução.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).
