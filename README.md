@@ -1,87 +1,63 @@
-# 🛸 Passaporte Área 51
+# RouteLab
 
-Aplicativo web de gamificação para registrar, reconhecer e incentivar a participação
-em eventos, reuniões, projetos e iniciativas da comunidade Área 51.
+Laboratório interativo para montar grafos, calcular rotas e comparar algoritmos. Você desenha vértices e arestas (direcionadas ou não, com peso de distância, tempo ou custo), escolhe origem e destino e vê BFS, DFS, Dijkstra, A* e Bellman-Ford rodando passo a passo, com contadores de trabalho e tempo.
 
-## Stack
+O projeto nasceu da reformulação do Passaporte Área 51. O repositório, a data de criação e todo o histórico Git foram mantidos. A versão anterior continua na branch `preserve/passaporte-area-51-v0.1`.
 
-- **Frontend:** React 18 + TypeScript + Vite + Tailwind CSS v4
-- **Backend/DB/Auth:** Supabase (PostgreSQL + Auth + Row Level Security + RPCs seguras)
-- **Testes:** Vitest (lógica) + suíte SQL de regras críticas no banco
-- **Hospedagem prevista:** Vercel (plano gratuito)
+![Laboratório com o Dijkstra em execução](docs/screenshots/01-laboratorio-dijkstra-passo-a-passo.png)
 
-## Funcionalidades
+## O que faz
 
-| Módulo | Descrição |
-|---|---|
-| Autenticação | Cadastro/login por e-mail; novo usuário nasce como **Participante** |
-| Perfis | Participante, Organizador e Admin — papéis concedidos manualmente, com auditoria |
-| Eventos | CRUD pelo organizador, capacidade, status, link "Adicionar ao Google Agenda" |
-| Inscrições | RPC atômica: bloqueia duplicidade e respeita capacidade mesmo com acessos simultâneos |
-| Presença | Confirmação manual pelo organizador do evento (ou admin); um único carimbo por evento |
-| Carimbos | Inscrito, Presença, Ideador, Colaborador, Executor — concessão/revogação auditadas |
-| Passaporte | Página individual com galeria de carimbos e histórico de inscrições |
-| Ideias | Kanban (Ideação → Planejamento → Agendamento → Execução) com histórico de mudanças |
-| Admin | Indicadores reais, gestão de papéis, revogação de carimbos |
+- Editor de grafo no navegador: criar, mover, renomear e excluir vértices e arestas, com mouse, toque ou teclado. Também há formulário para criar arestas sem usar o desenho.
+- Grafos direcionados e não direcionados, arestas paralelas e laços, pesos reais (inclusive negativos).
+- Cinco algoritmos, separados na interface por tipo: busca (BFS, DFS) e menor caminho (Dijkstra, A*, Bellman-Ford).
+- Execução passo a passo: reproduzir, pausar, avançar, voltar, arrastar pela linha do tempo e ajustar a velocidade. Cada passo tem uma frase explicando o que aconteceu.
+- Casos especiais tratados e explicados: destino inalcançável, peso negativo (Dijkstra e A* recusam a execução), ciclo negativo alcançável (Bellman-Ford informa os vértices do ciclo).
+- Comparação dos cinco algoritmos no mesmo grafo: custo, número de arestas, garantia, vértices expandidos, arestas examinadas, relaxamentos, tamanho máximo da fronteira e tempo mediano.
+- Medição em grafos aleatórios de 100 a 5.000 vértices.
+- Sete cenários de demonstração, cada um com a observação do que vale notar.
+- Importação e exportação em JSON, com validação de formato, tipos, limites e referências.
+- Aba de teoria com complexidade, condições de cada algoritmo e limitações.
 
-## Execução local
+## Como rodar
+
+Requer Node 22.
 
 ```bash
-npm install
-cp .env.example .env   # preencha com as chaves do seu projeto Supabase
-npm run dev
+npm ci
+npm run dev        # servidor de desenvolvimento
+npm test           # testes dos algoritmos e da importação (Vitest)
+npm run build      # typecheck e build de produção em dist/
+npm run e2e        # testes de interface, acessibilidade e responsividade (Playwright, após o build)
+npm run lint
 ```
 
-## Configuração do banco (Supabase)
+Para o `npm run e2e` na primeira vez: `npx playwright install chromium`.
 
-1. Crie um projeto gratuito em https://supabase.com.
-2. No **SQL Editor**, execute `supabase/migrations/0001_init.sql` (schema, RLS, RPCs, auditoria).
-3. Crie sua conta normalmente na tela de login do app.
-4. Promova o administrador principal **uma única vez**, no SQL Editor:
+## Estrutura
 
-```sql
-select public.promote_initial_admin('email-do-admin@exemplo.com');
+```
+src/algorithms/   algoritmos, tipos, importação, cenários e geradores (sem React)
+src/components/   editor SVG, comparação e teoria
+src/App.tsx       estado da tela e painéis
+tests/            testes dos algoritmos, referência independente e E2E (tests/e2e)
+scripts/          gerador das referências (NetworkX), benchmark e captura de telas
+docs/             arquitetura, algoritmos, metodologia e resultados
 ```
 
-> Nenhum privilégio é concedido automaticamente por nome ou e-mail.
-
-5. (Opcional, recomendado) Execute `supabase/tests/regras_criticas.sql` com três
-   usuários de teste (`admin@…`, `org@…`, `part@…`) para validar as regras de
-   segurança diretamente no banco.
-
-## Testes
-
-```bash
-npm run test        # Vitest — lógica de domínio (executado localmente)
-npm run typecheck   # verificação de tipos (executado localmente)
-npm run build       # build de produção (executado localmente)
-npm run lint        # ESLint
-```
-
-A suite SQL (`supabase/tests/regras_criticas.sql`) valida no banco: duplicidade de
-inscrição, capacidade, presença única, auto-carimbo, revogação restrita a admin,
-elevação de privilégios e auditoria.
-
-## Segurança
-
-- Row Level Security em todas as tabelas.
-- Operações críticas (inscrição, presença, carimbos, papéis, etapas de ideias)
-  acontecem **apenas** via funções `SECURITY DEFINER` que revalidam o papel do
-  chamador — o frontend nunca é confiado.
-- Auditoria (`audit_log`) de concessões, revogações, promoções e movimentações.
-- Apenas a **anon key** vai para o frontend; a service_role nunca é versionada.
-
-## Publicação na Vercel
-
-1. Suba o repositório para o GitHub (privado recomendado).
-2 Em https://vercel.com, importe o repositório (framework: Vite — detectado
-   automaticamente).
-3. Adicione as variáveis de ambiente `VITE_SUPABASE_URL` e
-   `VITE_SUPABASE_ANON_KEY` em Project → Settings → Environment Variables.
-4. Faça o deploy. No Supabase, em Authentication → URL Configuration, configure o
-   Site URL para a URL final da Vercel.
+Não há backend nem banco de dados. Os grafos têm dezenas ou centenas de vértices, cabem na memória da página e saem em JSON. Um servidor ou PostgreSQL só acrescentaria custo e superfície de ataque. O raciocínio completo está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ## Documentação
 
-- [docs/ARQUITETURA.md](docs/ARQUITETURA.md) — decisões e modelo de dados
-- [docs/DEPLOY.md](docs/DEPLOY.md) — passo a passo de publicação
+- [Arquitetura e decisões](docs/ARQUITETURA.md)
+- [Algoritmos, complexidade e garantias](docs/ALGORITMOS.md)
+- [Metodologia e resultados dos testes](docs/METODOLOGIA.md)
+
+## Limites
+
+- O grafo existe só na página. Exporte o JSON para guardar.
+- Acima de 60 vértices o desenho fica compacto, sem rótulos e sem pesos nas arestas.
+- A animação passo a passo vale para até 150 vértices. Acima disso o resultado é calculado sem animação.
+- Distância, tempo e custo são rótulos. O RouteLab não converte uma unidade em outra nem usa dados reais de mapas.
+- O RouteLab resolve menor caminho entre dois vértices. Roteamento com várias paradas, caixeiro-viajante e problemas de frota são NP-difíceis e não estão aqui.
+- Os tempos dependem do navegador e da máquina. Compare algoritmos entre si na mesma execução.
