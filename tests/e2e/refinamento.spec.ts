@@ -23,8 +23,11 @@ test.describe('Refinamento final', () => {
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 5 });
     await page.mouse.up();
-    const vb = (await page.getByTestId('canvas').getAttribute('viewBox')) as string;
-    expect(Number(vb.split(' ')[0])).toBeLessThan(0);
+    // WebKit pode atrasar a atualização do viewBox após o arraste; aguarda a mudança em vez de ler uma vez.
+    await expect.poll(async () => {
+      const vb = (await page.getByTestId('canvas').getAttribute('viewBox')) as string;
+      return Number(vb.split(' ')[0]);
+    }, { timeout: 3000 }).toBeLessThan(0);
   });
 
   test('no celular, algoritmo, grafo, execução e resultado vêm antes da configuração, que fica recolhida', async ({ page }) => {
