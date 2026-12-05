@@ -28,7 +28,7 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      - name: Install Chromium for end-to-end tests
-        run: npx playwright install --with-deps chromium
+      - name: Install browsers for end-to-end tests
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: End-to-end, accessibility and responsiveness tests
         run: npm run e2e
