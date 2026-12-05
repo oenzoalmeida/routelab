@@ -12,8 +12,9 @@ O projeto nasceu da reformulação do Passaporte Área 51. O repositório, a dat
 - Grafos direcionados e não direcionados, arestas paralelas e laços, pesos reais (inclusive negativos).
 - Cinco algoritmos, separados na interface por tipo: busca (BFS, DFS) e menor caminho (Dijkstra, A*, Bellman-Ford).
 - Execução passo a passo: reproduzir, pausar, avançar, voltar, arrastar pela linha do tempo e ajustar a velocidade. Cada passo tem uma frase explicando o que aconteceu.
+- Zoom, deslocamento da visão (pan) e reenquadramento do desenho, por botões e arrastando o fundo.
 - Casos especiais tratados e explicados: destino inalcançável, peso negativo (Dijkstra e A* recusam a execução), ciclo negativo alcançável (Bellman-Ford informa os vértices do ciclo).
-- Comparação dos cinco algoritmos no mesmo grafo: custo, número de arestas, garantia, vértices expandidos, arestas examinadas, relaxamentos, tamanho máximo da fronteira e tempo mediano.
+- Comparação dos cinco algoritmos no mesmo grafo: custo, número de arestas, garantia, vértices expandidos, passagens de relaxamento (Bellman-Ford), arestas examinadas, relaxamentos, tamanho máximo da fronteira e tempo mediano.
 - Medição em grafos aleatórios de 100 a 5.000 vértices.
 - Sete cenários de demonstração, cada um com a observação do que vale notar.
 - Importação e exportação em JSON, com validação de formato, tipos, limites e referências.
@@ -32,7 +33,7 @@ npm run e2e        # testes de interface, acessibilidade e responsividade (Playw
 npm run lint
 ```
 
-Para o `npm run e2e` na primeira vez: `npx playwright install chromium`.
+Para o `npm run e2e` na primeira vez: `npx playwright install`. A suite roda em Chromium, Firefox e WebKit; use `--project=chromium` para um navegador só. Em telas de até 900 px, algoritmo, grafo, execução e resultado vêm primeiro e os painéis de configuração abrem recolhidos.
 
 ## Estrutura
 
