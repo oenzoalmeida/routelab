@@ -87,6 +87,26 @@ export function GraphCanvas(p: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<{ id: string; moved: boolean } | null>(null);
   const [pending, setPending] = useState<string | null>(null);
+  const [view, setView] = useState({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
+  const [pan, setPan] = useState<{ px: number; py: number; vx: number; vy: number; moved: boolean; sel?: { kind: 'edge'; id: string } } | null>(null);
+
+  const clampView = (v: { x: number; y: number; w: number; h: number }) => ({
+    ...v,
+    x: Math.max(-v.w * 0.8, Math.min(VIEW_W - v.w * 0.2, v.x)),
+    y: Math.max(-v.h * 0.8, Math.min(VIEW_H - v.h * 0.2, v.y)),
+  });
+
+  const zoom = (factor: number) => {
+    setView((v) => {
+      const w = Math.max(VIEW_W / 4, Math.min(VIEW_W * 2, v.w * factor));
+      const h = (w * VIEW_H) / VIEW_W;
+      const cx = v.x + v.w / 2;
+      const cy = v.y + v.h / 2;
+      return clampView({ x: cx - w / 2, y: cy - h / 2, w, h });
+    });
+  };
+
+  const resetView = () => setView({ x: 0, y: 0, w: VIEW_W, h: VIEW_H });
   const geom = useMemo(() => geometry(p.graph, R), [p.graph, R]);
 
   const toLocal = (ev: PointerEvent | { clientX: number; clientY: number }) => {
@@ -125,10 +145,15 @@ export function GraphCanvas(p: Props) {
     if (p.tool === 'vertex') {
       const { x, y } = toLocal(ev);
       p.onAddNode(Math.round(x), Math.round(y));
-    } else {
-      setPending(null);
-      p.onSelect(null);
+      return;
     }
+    if (p.tool === 'select') {
+      (ev.currentTarget as SVGRectElement).setPointerCapture(ev.pointerId);
+      setPan({ px: ev.clientX, py: ev.clientY, vx: view.x, vy: view.y, moved: false });
+      return;
+    }
+    setPending(null);
+    p.onSelect(null);
   };
 
   const onNodeDown = (ev: PointerEvent<SVGGElement>, id: string) => {
@@ -149,6 +174,16 @@ export function GraphCanvas(p: Props) {
   };
 
   const onMove = (ev: PointerEvent<SVGSVGElement>) => {
+    if (pan) {
+      const rect = svgRef.current?.getBoundingClientRect();
+      const scale = rect && rect.width > 0 ? view.w / rect.width : 1;
+      const dx = (ev.clientX - pan.px) * scale;
+      const dy = (ev.clientY - pan.py) * scale;
+      if (!pan.moved && Math.abs(ev.clientX - pan.px) + Math.abs(ev.clientY - pan.py) < 4) return;
+      setView((v) => clampView({ ...v, x: pan.vx - dx, y: pan.vy - dy }));
+      if (!pan.moved) setPan({ ...pan, moved: true });
+      return;
+    }
     if (!drag) return;
     const { x, y } = toLocal(ev);
     p.onMoveNode(drag.id, Math.round(x), Math.round(y));
@@ -184,15 +219,23 @@ export function GraphCanvas(p: Props) {
   const cursor = p.tool === 'vertex' ? 'copy' : p.tool === 'delete' ? 'not-allowed' : 'default';
 
   return (
+    <div className="stage-canvas">
     <svg
       ref={svgRef}
       className="canvas"
-      viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+      viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
       role="group"
       aria-label={`Área do grafo com ${p.graph.nodes.length} vértices e ${p.graph.edges.length} arestas`}
       onPointerMove={onMove}
-      onPointerUp={() => setDrag(null)}
-      onPointerCancel={() => setDrag(null)}
+      onPointerUp={() => {
+        if (pan && !pan.moved) p.onSelect(pan.sel ?? null);
+        setPan(null);
+        setDrag(null);
+      }}
+      onPointerCancel={() => {
+        setPan(null);
+        setDrag(null);
+      }}
       style={{ cursor }}
       data-testid="canvas"
     >
@@ -221,8 +264,17 @@ export function GraphCanvas(p: Props) {
               className="edge-hit"
               onPointerDown={(ev) => {
                 ev.stopPropagation();
-                if (p.tool === 'delete') p.onDelete({ kind: 'edge', id: e.id });
-                else p.onSelect({ kind: 'edge', id: e.id });
+                if (p.tool === 'delete') {
+                  p.onDelete({ kind: 'edge', id: e.id });
+                  return;
+                }
+                if (p.tool === 'select') {
+                  // clique seleciona a aresta; arraste desloca a visão, como no fundo
+                  (ev.currentTarget as SVGPathElement).setPointerCapture(ev.pointerId);
+                  setPan({ px: ev.clientX, py: ev.clientY, vx: view.x, vy: view.y, moved: false, sel: { kind: 'edge', id: e.id } });
+                  return;
+                }
+                p.onSelect({ kind: 'edge', id: e.id });
               }}
             />
             {!dense && (
@@ -299,5 +351,11 @@ export function GraphCanvas(p: Props) {
         </text>
       )}
     </svg>
+    <div className="zoombar" role="group" aria-label="Zoom do grafo">
+      <button type="button" className="btn zoom" onClick={() => zoom(1 / 1.4)} aria-label="Aproximar (+)" data-testid="zoom-in">+</button>
+      <button type="button" className="btn zoom" onClick={() => zoom(1.4)} aria-label="Afastar (−)" data-testid="zoom-out">−</button>
+      <button type="button" className="btn zoom" onClick={resetView} aria-label="Ajustar o grafo à tela" data-testid="zoom-reset">Ajustar</button>
+    </div>
+    </div>
   );
 }
