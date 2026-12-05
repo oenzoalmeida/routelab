@@ -15,7 +15,7 @@ const TRACE_LIMIT = 150;
 type Tab = 'lab' | 'compare' | 'docs';
 
 const TOOLS: { id: Tool; label: string; hint: string }[] = [
-  { id: 'select', label: 'Selecionar', hint: 'Clique para selecionar, arraste para mover' },
+  { id: 'select', label: 'Selecionar', hint: 'Clique para selecionar. Arraste para mover, ou use as setas do teclado sobre o vértice' },
   { id: 'vertex', label: 'Vértice', hint: 'Clique no vazio para criar um vértice' },
   { id: 'edge', label: 'Aresta', hint: 'Clique no vértice de saída e depois no de chegada' },
   { id: 'source', label: 'Origem', hint: 'Clique num vértice para defini-lo como origem' },
@@ -49,6 +49,7 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(600);
   const [tab, setTab] = useState<Tab>('lab');
+  const [compact] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches);
   const [notice, setNotice] = useState<string | null>(null);
   usePageTitle(tab === 'lab' ? undefined : tab === 'compare' ? 'Comparação' : 'Teoria e limites');
   const [edgeForm, setEdgeForm] = useState({ from: '', to: '', weight: '1' });
@@ -142,7 +143,15 @@ export function App() {
     setRun(r);
     setStepIdx(0);
     setPlaying(trace && r.steps.length > 1 && !r.error);
-    setNotice(trace ? null : `Grafo com mais de ${TRACE_LIMIT} vértices: resultado calculado sem animação passo a passo.`);
+    if (!trace) {
+      setNotice(`Grafo com mais de ${TRACE_LIMIT} vértices: resultado calculado sem animação passo a passo.`);
+    } else if (r.stepsTruncated) {
+      setNotice('A gravação de passos atingiu o limite de segurança e foi cortada. O resultado final não é afetado.');
+    } else if (algo === 'astar' && heuristic === 'euclidean' && r.heuristicScale === 0 && !r.error) {
+      setNotice('A escala da heurística é zero neste grafo (há aresta de peso zero ou sem comprimento): o A* rodou com heurística nula, equivalente ao Dijkstra.');
+    } else {
+      setNotice(null);
+    }
   };
 
   const steps = run?.steps ?? [];
@@ -235,8 +244,8 @@ export function App() {
         {tab === 'lab' && (
           <div className="lab">
             <aside className="side" aria-label="Configuração">
-              <section className="panel">
-                <h2>Cenário</h2>
+              <details className="panel panel-scenario" open={!compact} data-testid="panel-scenario">
+                <summary><h2>Cenário</h2></summary>
                 <label className="field">
                   <span>Demonstração</span>
                   <select value={scenarioId} onChange={(e) => loadScenario(e.target.value)} data-testid="scenario">
@@ -250,10 +259,10 @@ export function App() {
                     <p className="lesson"><strong>O que observar:</strong> {scenario.lesson}</p>
                   </>
                 )}
-              </section>
+              </details>
 
-              <section className="panel">
-                <h2>Grafo</h2>
+              <details className="panel panel-graph" open={!compact} data-testid="panel-graph">
+                <summary><h2>Grafo</h2></summary>
                 <div className="grid2">
                   <label className="field">
                     <span>Tipo</span>
@@ -282,10 +291,10 @@ export function App() {
                   <button className="btn" onClick={() => fileRef.current?.click()} data-testid="import">Importar JSON</button>
                   <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Arquivo JSON do grafo" data-testid="import-file" onChange={(e) => void onFile(e.target.files?.[0])} />
                 </div>
-              </section>
+              </details>
 
-              <section className="panel">
-                <h2>Edição</h2>
+              <details className="panel panel-edit" open={!compact} data-testid="panel-edit">
+                <summary><h2>Edição</h2></summary>
                 <div className="tools" role="toolbar" aria-label="Ferramentas de edição">
                   {TOOLS.map((t) => (
                     <button key={t.id} className={tool === t.id ? 'tool active' : 'tool'} aria-pressed={tool === t.id} title={t.hint} onClick={() => setTool(t.id)} data-testid={`tool-${t.id}`}>
@@ -348,7 +357,7 @@ export function App() {
                     </div>
                   </div>
                 )}
-              </section>
+              </details>
             </aside>
 
             <section className="center" aria-label="Visualização">
@@ -422,7 +431,7 @@ export function App() {
             </section>
 
             <aside className="right" aria-label="Algoritmo e resultado">
-              <section className="panel">
+              <section className="panel algo-panel">
                 <h2>Algoritmo</h2>
                 {(['search', 'shortest-path'] as const).map((cat) => (
                   <fieldset key={cat} className="algos">
@@ -471,7 +480,8 @@ export function App() {
                     )}
                     <h3>Indicadores</h3>
                     <dl className="kv" data-testid="stats">
-                      <div><dt>{run.algorithm === 'bellman-ford' ? 'Passagens de relaxamento' : 'Vértices expandidos'}</dt><dd>{run.stats.expanded}</dd></div>
+                      {run.algorithm !== 'bellman-ford' && <div><dt>Vértices expandidos</dt><dd>{run.stats.expanded}</dd></div>}
+                      {run.stats.passes !== undefined && <div><dt>Passagens de relaxamento</dt><dd>{run.stats.passes}</dd></div>}
                       <div><dt>Arestas examinadas</dt><dd>{run.stats.edgesExamined}</dd></div>
                       <div><dt>Relaxamentos</dt><dd>{run.stats.relaxations}</dd></div>
                       <div><dt>Fronteira máxima</dt><dd>{run.stats.maxFrontier}</dd></div>
@@ -493,4 +503,4 @@ export function App() {
       </footer>
     </div>
   );
-                        }
+}
