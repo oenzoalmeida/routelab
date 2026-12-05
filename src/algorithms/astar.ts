@@ -80,8 +80,8 @@ export function astar(graph: Graph, source: string, target: string, options: Run
   const r = c.visited.has(target) ? c.reconstruct() : null;
   if (!r) {
     c.snap('unreachable');
-    return c.finish({ found: false, guaranteesOptimal: true });
+    return c.finish({ found: false, guaranteesOptimal: true, heuristicScale: scale });
   }
   c.snap('found', { node: target });
-  return c.finish({ found: true, path: r.path, cost: r.cost, hops: r.hops, guaranteesOptimal: true });
+  return c.finish({ found: true, path: r.path, cost: r.cost, hops: r.hops, guaranteesOptimal: true, heuristicScale: scale });
 }
