@@ -4,7 +4,7 @@ Laboratório interativo para montar grafos, calcular rotas e comparar algoritmos
 
 O projeto nasceu da reformulação do Passaporte Área 51. O repositório, a data de criação e todo o histórico Git foram mantidos. A versão anterior continua na branch `preserve/passaporte-area-51-v0.1`.
 
-![Laboratório com o Dijkstra em execução](docs/screenshots/01-laboratorio-dijkstra-passo-a-passo.png)
+![Laboratório com o Dijkstra em execução](docs/screenshots/2-01-laboratorio-dijkstra-passo-a-passo.png)
 
 ## O que faz
 
@@ -47,6 +47,10 @@ docs/             arquitetura, algoritmos, metodologia e resultados
 ```
 
 Não há backend nem banco de dados. Os grafos têm dezenas ou centenas de vértices, cabem na memória da página e saem em JSON. Um servidor ou PostgreSQL só acrescentaria custo e superfície de ataque. O raciocínio completo está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+
+## Capturas de tela
+
+Em `docs/screenshots/`, os arquivos `01` a `09` são as telas de antes do refinamento final. Os arquivos que começam com `1-` a `10-` (por exemplo `9-08-teoria-e-limites.png`) são as telas de depois, incluindo `1-10-zoom-no-mapa.png`. O prefixo numérico extra vem do envio pela interface do GitHub. O `scripts/capture.mjs` regenera o conjunto.
 
 ## Documentação
 
