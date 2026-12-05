@@ -1,61 +1,62 @@
-# Arquitetura — Passaporte Área 51
+# Arquitetura e decisões
 
-## Visão geral
+## Origem
 
-```
-┌──────────────┐     HTTPS (anon key + JWT do usuário)
-│ React/Vite   │ ───────────────────────────────────▶ Supabase
-│ (Vercel)     │                                      ├─ Auth (e-mail/senha)
-└──────────────┘                                      ├─ PostgreSQL + RLS
-                                                      └─ RPCs SECURITY DEFINER
-```
+O RouteLab é a reformulação do Passaporte Área 51, um app de eventos e carimbos digitais com React, Vite, TypeScript e Supabase. O produto é outro, então a aplicação anterior não foi adaptada. A branch `preserve/passaporte-area-51-v0.1` guarda a versão anterior inteira, a `main` não foi alterada e o histórico Git é o mesmo.
 
-O frontend é somente uma camada de apresentação: **toda regra de negócio e
-permissão é enforce no banco**. Mesmo que alguém manipule requisições, as
-funções RPC revalidam `auth.uid()` e o papel do usuário antes de gravar.
+## O que foi reaproveitado
 
-## Modelo de dados (tabelas)
-
-| Tabela | Papel |
+| Item | Como entrou |
 |---|---|
-| `profiles` | 1:1 com `auth.users`; guarda `display_name` e `role` |
-| `events` | Título, descrição, data, local, responsável, capacidade, status |
-| `registrations` | Inscrição por evento/usuário (única); guarda quem/quando confirmou presença |
-| `stamps` | Carimbo por (usuário, tipo, origem) — único; status ativo/revogado |
-| `ideas` / `idea_history` | Kanban e histórico de movimentações |
-| `app_settings` | Regras experimentais (ex.: `auto_stamp_inscrito`) |
-| `audit_log` | Trilha de auditoria de ações sensíveis |
+| Toolchain: React 18, Vite, TypeScript estrito, ESLint flat config, Vitest | Mesma base, versões atualizadas |
+| Workflow de CI (lint, typecheck, testes, build) | Mantido, com o E2E acrescentado |
+| Hook `usePageTitle` | Portado, com o título do RouteLab |
+| Convenções de acessibilidade (alvos de 44 px, `prefers-reduced-motion`, borda de controles com contraste) | Mantidas |
+| Histórico, data de criação e identidade do repositório | Preservados |
 
-## RPCs seguras (SECURITY DEFINER, com revalidação de papel)
+Não foram reaproveitados: Supabase, autenticação, páginas de eventos, carimbos, painel de administração, Tailwind e as migrações SQL. Nenhum deles tem função num laboratório de grafos. Seguem disponíveis na branch de preservação.
 
-| Função | Quem chama | Garantias |
-|---|---|---|
-| `register_for_event` | participante logado | status aberto, sem duplicidade, capacidade com `FOR UPDATE` (segura sob concorrência) |
-| `cancel_registration` | próprio usuário | só a própria inscrição |
-| `confirm_attendance` | organizador do evento ou admin | inscrição confirmada existente, presença única, carimbo `presenca` único |
-| `grant_stamp` | organizador/admin | impede auto-carimbo (exceto admin), idempotente por origem |
-| `revoke_stamp` | apenas admin | auditoria com motivo |
-| `set_user_role` | apenas admin | auditoria |
-| `move_idea` | organizador/admin (autor só devolve à Ideação) | histórico + auditoria |
-| `promote_initial_admin` | service_role (uma vez) | bootstrap explícito do primeiro admin |
+## Backend e PostgreSQL: não
 
-## Fluxo principal
+A pergunta foi se havia necessidade real. Não há.
 
-Login → Evento → `register_for_event` → organizador vê inscritos →
-`confirm_attendance` → carimbo Presença → Passaporte/Histórico.
+- Os grafos têm de dezenas a centenas de vértices. A execução leva milissegundos no navegador.
+- Não existe dado compartilhado entre usuários, conta ou histórico que exigisse persistência no servidor.
+- Exportar e importar JSON atende ao uso de guardar e compartilhar um grafo.
+- Um servidor traria custo, manutenção, autenticação e superfície de ataque, sem benefício para o produto.
 
-## Decisões
+Consequência: o RouteLab é um site estático. Não coleta dados, não usa cookies nem armazenamento do navegador e não faz requisições a terceiros. Se um dia houver compartilhamento por link ou grafos salvos por conta, aí sim se avalia um backend.
 
-- **Carimbo Inscrito automático** desligado por padrão (`app_settings.auto_stamp_inscrito = false`);
-  quando habilitado, a própria RPC de inscrição o concede (idempotente).
-- **Sem pontuação/ranking** nesta versão, conforme regra do produto.
-- **QR Code**: a origem do carimbo já referencia o evento (`origin_id`), o que
-  permite futura validação por QR sem mudança de modelo.
-- **Google Agenda**: link público `render?action=TEMPLATE` — sem OAuth, sem custo.
+## Camadas
 
-## Edição por outras IAs
+```
+src/algorithms/    puro TypeScript, sem DOM nem React
+  types.ts         Graph, Step, RunResult e demais tipos
+  core.ts          contexto de execução: contadores, predecessores, gravação de passos
+  bfs.ts dfs.ts dijkstra.ts astar.ts bellmanFord.ts
+  heap.ts          heap binário com desempate estável
+  io.ts            importação e exportação com validação
+  scenarios.ts     cenários de demonstração
+  generators.ts    grafos aleatórios e grades reproduzíveis
+src/components/    GraphCanvas (SVG), Compare, Docs
+src/App.tsx        estado e painéis
+```
 
-Projeto padrão Vite/TS, sem abstrações proprietárias. Migrações SQL são
-idempotentes o suficiente para leitura sequencial; novas regras devem entrar
-como novas migrações (`0002_...`) e novas RPCs seguindo o mesmo padrão de
-revalidação de papel + `log_action`.
+Os algoritmos não conhecem a interface. Os testes importam `src/algorithms` direto, sem navegador. A interface só consome `RunResult` e a lista de passos.
+
+## Visualização
+
+Cada passo é um instantâneo (visitados, fronteira, custos, predecessores), gravado só quando o `trace` está ligado. Isso torna a execução reversível (voltar um passo é trocar o índice) e dispensa gerar o estado de novo. O custo é O(V) por passo, por isso o limite de 150 vértices para animar. A medição de tempo desconta o tempo gasto gravando passos.
+
+O desenho é SVG, com ponteiro para mouse e toque e setas do teclado para mover vértices. A leitura de tela recebe o nome, o papel (origem ou destino) e o custo conhecido de cada vértice. Rótulos auxiliares (custo e papel) ficam numa camada decorativa separada.
+
+## Segurança
+
+- Importação: tamanho, versão, tipos, limites (500 vértices, 5.000 arestas, 1 MB), referências e duplicatas validados. Campos desconhecidos são descartados.
+- Rótulos são exibidos como texto pelo React. Há teste E2E com um rótulo de HTML malicioso.
+- `vercel.json` define CSP restritiva (`default-src 'self'`, sem script inline), `nosniff`, `Referrer-Policy: no-referrer`, HSTS e `frame-ancestors 'none'`. O E2E serve a build com esses mesmos cabeçalhos e falha se houver violação de CSP.
+- Sem dependência de runtime além de React e React DOM. `npm audit`: 0 vulnerabilidades.
+
+## Publicação
+
+Nada foi publicado. Está pronto para a Vercel Hobby (gratuita) como site estático (`npm run build`, saída em `dist`), sem variáveis de ambiente. A publicação aguarda a aprovação final.
