@@ -93,7 +93,7 @@ export const SCENARIOS: Scenario[] = [
     name: 'Mapa de uma cidade',
     summary: 'Dez cruzamentos, ruas de mão dupla, pesos em quilômetros.',
     lesson:
-      'Dijkstra e A* retornam o mesmo custo mínimo, e o A* expande menos vértices porque a heurística aponta para o destino. BFS minimiza o número de ruas e pode devolver um trajeto mais longo em quilômetros.',
+      'Dijkstra e A* retornam o mesmo custo mínimo. Aqui os pesos acompanham a geometria do mapa, então a heurística é informativa e o A* tende a expandir menos vértices; com pesos sem relação com o desenho, esse ganho desaparece. BFS minimiza o número de ruas e pode devolver um trajeto mais longo em quilômetros.',
     graph: city,
     source: 'A',
     target: 'J',
