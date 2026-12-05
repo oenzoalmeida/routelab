@@ -1,20 +1,6 @@
 # Arquitetura e decisões
 
-## Origem
-
-O RouteLab é a reformulação do Passaporte Área 51, um app de eventos e carimbos digitais com React, Vite, TypeScript e Supabase. O produto é outro, então a aplicação anterior não foi adaptada. A branch `preserve/passaporte-area-51-v0.1` guarda a versão anterior inteira, a `main` não foi alterada e o histórico Git é o mesmo.
-
-## O que foi reaproveitado
-
-| Item | Como entrou |
-|---|---|
-| Toolchain: React 18, Vite, TypeScript estrito, ESLint flat config, Vitest | Mesma base, versões atualizadas |
-| Workflow de CI (lint, typecheck, testes, build) | Mantido, com o E2E acrescentado |
-| Hook `usePageTitle` | Portado, com o título do RouteLab |
-| Convenções de acessibilidade (alvos de 44 px, `prefers-reduced-motion`, borda de controles com contraste) | Mantidas |
-| Histórico, data de criação e identidade do repositório | Preservados |
-
-Não foram reaproveitados: Supabase, autenticação, páginas de eventos, carimbos, painel de administração, Tailwind e as migrações SQL. Nenhum deles tem função num laboratório de grafos. Seguem disponíveis na branch de preservação.
+O RouteLab é um laboratório de grafos em React, Vite e TypeScript, sem backend. A aplicação roda inteira no navegador.
 
 ## Backend e PostgreSQL: não
 
@@ -23,7 +9,7 @@ A pergunta foi se havia necessidade real. Não há.
 - Os grafos têm de dezenas a centenas de vértices. A execução leva milissegundos no navegador.
 - Não existe dado compartilhado entre usuários, conta ou histórico que exigisse persistência no servidor.
 - Exportar e importar JSON atende ao uso de guardar e compartilhar um grafo.
-- Um servidor traria custo, manutenção, autenticação e superfície de ataque, sem benefício para o produto.
+- Um servidor traria manutenção, autenticação e superfície de ataque, sem benefício para o produto.
 
 Consequência: o RouteLab é um site estático. Não coleta dados, não usa cookies nem armazenamento do navegador e não faz requisições a terceiros. Se um dia houver compartilhamento por link ou grafos salvos por conta, aí sim se avalia um backend.
 
