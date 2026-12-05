@@ -160,6 +160,7 @@ test.describe('Laboratório', () => {
     await page.mouse.down();
     await page.mouse.move(box.x + 80, box.y + 90, { steps: 5 });
     await page.mouse.up();
-    expect(await node.getAttribute('transform')).not.toBe(before);
+    // WebKit pode atrasar o flush do React quando o processo veio de uma execução pesada; aguarda a mudança em vez de ler uma vez.
+    await expect.poll(async () => node.getAttribute('transform'), { timeout: 3000 }).not.toBe(before);
   });
 });
