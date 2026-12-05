@@ -12,8 +12,11 @@ export class Ctx {
   readonly dist = new Map<string, number>();
   readonly prev = new Map<string, Arc | null>();
   readonly steps: Step[] = [];
-  readonly stats: RunStats = { expanded: 0, edgesExamined: 0, relaxations: 0, maxFrontier: 0, timeMs: 0 };
+  readonly stats: RunStats = { expanded: 0, edgesExamined: 0, relaxations: 0, maxFrontier: 0, timeMs: 0, passes: 0 };
   readonly trace: boolean;
+  /** Limite de segurança para a gravação de passos, para não prender a memória em grafos grandes. */
+  static readonly MAX_STEPS = 10_000;
+  truncated = false;
   private started = 0;
   private traceTime = 0;
 
@@ -38,6 +41,10 @@ export class Ctx {
 
   snap(kind: StepKind, extra: Partial<Step> = {}): void {
     if (!this.trace) return;
+    if (this.steps.length >= Ctx.MAX_STEPS) {
+      this.truncated = true;
+      return;
+    }
     const t0 = now();
     const dist: Record<string, number> = {};
     for (const [k, v] of this.dist) dist[k] = v;
@@ -74,7 +81,9 @@ export class Ctx {
 
   finish(partial: Partial<RunResult> & { found: boolean; guaranteesOptimal: boolean }): RunResult {
     this.stats.timeMs = Math.max(0, now() - this.started - this.traceTime);
+    if (this.stats.passes === 0) delete this.stats.passes;
     return {
+      stepsTruncated: this.truncated || undefined,
       algorithm: this.algorithm,
       source: this.source,
       target: this.target,
