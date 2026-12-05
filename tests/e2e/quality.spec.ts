@@ -58,9 +58,12 @@ test.describe('Responsividade', () => {
       const canvas = (await page.getByTestId('canvas').boundingBox())!;
       expect(canvas.width).toBeGreaterThan(Math.min(w - 50, 500));
       // alvos de toque mínimos de 44px nos botões principais
+      // em telas estreitas o painel de edição abre recolhido; abre antes de medir a ferramenta
+      const editPanel = page.getByTestId('panel-edit');
+      if (!(await editPanel.evaluate((el) => (el as HTMLDetailsElement).open))) await editPanel.locator('summary').click();
       for (const id of ['run', 'step-next', 'tool-select']) {
         const b = (await page.getByTestId(id).boundingBox())!;
-        expect(b.height).toBeGreaterThanOrEqual(43.5);
+        expect(b.height, `altura do botão ${id}`).toBeGreaterThanOrEqual(43.5);
       }
     });
   }
