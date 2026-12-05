@@ -32,6 +32,7 @@ function Table({ rows, graph }: { rows: RunResult[]; graph: Graph }) {
             <th scope="col">Arestas</th>
             <th scope="col">Garantia</th>
             <th scope="col">Expandidos</th>
+            <th scope="col">Passagens</th>
             <th scope="col">Arestas examinadas</th>
             <th scope="col">Relaxamentos</th>
             <th scope="col">Fronteira máx.</th>
@@ -55,9 +56,12 @@ function Table({ rows, graph }: { rows: RunResult[]; graph: Graph }) {
                 <td>{r.found ? r.hops : '-'}</td>
                 <td>{r.error || (r.negativeCycle && !r.found) ? 'n/a' : r.found && !r.guaranteesOptimal ? 'Nenhuma sobre o custo' : 'Custo mínimo'}</td>
                 <td>
-                  {r.stats.expanded}
-                  <span className="bar" aria-hidden="true"><i style={{ width: `${(r.stats.expanded / maxExp) * 100}%` }} /></span>
+                  {r.algorithm === 'bellman-ford' ? 'n/a' : r.stats.expanded}
+                  {r.algorithm !== 'bellman-ford' && (
+                    <span className="bar" aria-hidden="true"><i style={{ width: `${(r.stats.expanded / maxExp) * 100}%` }} /></span>
+                  )}
                 </td>
+                <td>{r.stats.passes ?? '-'}</td>
                 <td>{r.stats.edgesExamined}</td>
                 <td>{r.stats.relaxations}</td>
                 <td>{r.stats.maxFrontier}</td>
@@ -88,23 +92,31 @@ export function Compare({ graph, source, target, heuristic }: Props) {
   const runBench = () => {
     setBusy(true);
     setBench([]);
-    window.setTimeout(() => {
-      const out: { size: number; edges: number; rows: RunResult[] }[] = [];
-      for (const size of [100, 500, 2000, 5000]) {
+    // Cada tamanho roda em um ciclo separado do temporizador, para a interface não ficar presa durante a medição.
+    const sizes = [100, 500, 2000, 5000];
+    const out: { size: number; edges: number; rows: RunResult[] }[] = [];
+    const stepBench = (i: number) => {
+      if (i >= sizes.length) {
+        setBusy(false);
+        return;
+      }
+      window.setTimeout(() => {
+        const size = sizes[i];
         const g = randomGraph({ nodes: size, edges: size * 4, directed: true, seed: 2027 + size, minWeight: 1, maxWeight: 50 });
         const ends = pickEndpoints(g);
-        out.push({ size, edges: g.edges.length, rows: compareAll(g, ends.source, ends.target, { heuristic: 'euclidean', repeats: 3 }) });
-      }
-      setBench(out);
-      setBusy(false);
-    }, 30);
+        out.push({ size, edges: g.edges.length, rows: compareAll(g, ends.source, ends.target, { heuristic: 'euclidean', repeats: 5 }) });
+        setBench([...out]);
+        stepBench(i + 1);
+      }, 30);
+    };
+    stepBench(0);
   };
 
   return (
     <section className="panel wide" aria-labelledby="cmp-title">
       <h2 id="cmp-title">Comparação de caminhos e desempenho</h2>
       <p className="muted">
-        Executa os cinco algoritmos no grafo atual, da origem ao destino escolhidos. O tempo é a mediana de 7 execuções sem gravação de passos. Os contadores são exatos e não dependem da máquina.
+        Executa os cinco algoritmos no grafo atual, da origem ao destino escolhidos. O tempo é a mediana de 7 execuções sem gravação de passos, após 1 de aquecimento. Os contadores são exatos e não dependem da máquina.
       </p>
       <div className="row">
         <button className="btn primary" onClick={runCompare} disabled={!ready} data-testid="compare-run">
@@ -116,7 +128,7 @@ export function Compare({ graph, source, target, heuristic }: Props) {
         <>
           <Table rows={rows} graph={graph} />
           <ul className="notes">
-            <li>Na coluna Expandidos, o Bellman-Ford conta passagens de relaxamento sobre todas as arestas, não vértices.</li>
+            <li>O Bellman-Ford não expande vértices um a um: seu trabalho é medido em passagens completas de relaxamento, na coluna Passagens.</li>
             <li>BFS minimiza o número de arestas. Seu custo pode ser maior que o mínimo.</li>
             <li>DFS devolve o primeiro caminho que encontra. Não há garantia sobre custo nem sobre o número de arestas.</li>
             <li>Dijkstra e A* exigem pesos não negativos. Com peso negativo a execução é recusada, não devolvida com resultado errado.</li>
