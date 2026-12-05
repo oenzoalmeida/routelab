@@ -181,7 +181,7 @@ table.compare { border-collapse: collapse; width: 100%; font-size: 13.5px; min-w
   .right { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
 }
 @media (max-width: 900px) {
-  .lab { display: flex; flex-direction: column; }
+  .lab { display: flex; flex-direction: column; align-items: stretch; }
   .side, .center, .right { display: contents; }
   .algo-panel { order: 1; }
   .stage { order: 2; }
