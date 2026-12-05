@@ -17,7 +17,7 @@ V é o número de vértices e E o de arestas. Os algoritmos ficam em `src/algori
 | BFS | Busca | O(V + E) | O(V) | Menor número de arestas | Menor peso |
 | DFS | Busca | O(V + E) | O(V) | Alcançabilidade | Caminho curto ou barato |
 | Dijkstra | Menor caminho | O((V + E) log V) | O(V + E) | Menor peso, com pesos >= 0 | Resultado com pesos negativos |
-| A* | Menor caminho | Pior caso igual ao Dijkstra | O(V + E) | Menor peso, com heurística admissível e pesos >= 0 | Menos expansões |
+| A* | Menor caminho | Pior caso igual ao Dijkstra | O(V + E) | Menor peso, com heurística admissível e pesos >= 0 | Mesmo custo do Dijkstra; expansões menores só quando a heurística é informativa |
 | Bellman-Ford | Menor caminho | O(V · E) | O(V) | Menor peso com pesos negativos e detecção de ciclo negativo | Velocidade |
 
 ## Detalhes de cada implementação
@@ -36,7 +36,8 @@ V é o número de vértices e E o de arestas. Os algoritmos ficam em `src/algori
 
 | Contador | Significado |
 |---|---|
-| Expandidos | Vértices retirados da fronteira e processados. No Bellman-Ford, número de passagens de relaxamento |
+| Expandidos | Vértices retirados da fronteira e processados. Não se aplica ao Bellman-Ford, que não trabalha com fronteira |
+| Passagens | Só no Bellman-Ford: varreduras completas de relaxamento sobre as arestas |
 | Arestas examinadas | Arestas olhadas ao expandir ou relaxar |
 | Relaxamentos | Atualizações bem sucedidas de custo (zero na BFS e na DFS) |
 | Fronteira máxima | Maior tamanho da fila, pilha ou heap |
