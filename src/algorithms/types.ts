@@ -66,6 +66,8 @@ export interface RunStats {
   relaxations: number;
   /** Maior tamanho da fronteira (fila, pilha ou heap). */
   maxFrontier: number;
+  /** Passagens completas de relaxamento (só Bellman-Ford; nos demais, ausente). */
+  passes?: number;
   /** Tempo de execução em ms, sem a gravação de passos. */
   timeMs: number;
 }
@@ -95,6 +97,10 @@ export interface RunResult {
   negativeCycle: boolean;
   /** Vértices de um ciclo negativo alcançável a partir da origem. */
   cycle: string[];
+  /** Verdadeiro quando a gravação de passos foi cortada pelo limite de segurança. */
+  stepsTruncated?: boolean;
+  /** Escala aplicada à distância euclidiana na heurística do A*. Zero significa heurística nula. */
+  heuristicScale?: number;
   error?: RunError;
   stats: RunStats;
   steps: Step[];
