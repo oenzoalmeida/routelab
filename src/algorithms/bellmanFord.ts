@@ -40,7 +40,7 @@ export function bellmanFord(graph: Graph, source: string, target: string, option
         c.snap('skip', { node: arc.to, edge: arc.edge, edgeFrom: arc.from, pass });
       }
     }
-    c.stats.expanded = pass;
+    c.stats.passes = pass;
     if (!changed) {
       converged = true;
       break;
