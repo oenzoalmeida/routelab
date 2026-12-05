@@ -24,7 +24,11 @@ jobs:
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
-      - name: Tests
-        run: npm test -- --passWithNoTests
+      - name: Unit and algorithm tests
+        run: npm test
       - name: Build
         run: npm run build
+      - name: Install browsers for end-to-end tests
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: End-to-end, accessibility and responsiveness tests
+        run: npm run e2e

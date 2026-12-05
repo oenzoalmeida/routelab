@@ -1,3 +1,0 @@
-# App interno e autenticado da comunidade Área 51 — sem objetivo de indexação.
-User-agent: *
-Disallow: /
