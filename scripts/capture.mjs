@@ -41,6 +41,13 @@ await desktop.screenshot({ path: `${out}/07-comparacao.png`, fullPage: true });
 await desktop.getByTestId('tab-docs').click();
 await desktop.screenshot({ path: `${out}/08-teoria-e-limites.png`, fullPage: true });
 
+await desktop.getByTestId('tab-lab').click();
+await desktop.getByTestId('scenario').selectOption({ label: 'Mapa de uma cidade' });
+await desktop.getByTestId('zoom-in').click();
+await desktop.getByTestId('zoom-in').click();
+await shot(desktop, '10-zoom-no-mapa');
+await desktop.getByTestId('zoom-reset').click();
+
 const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 await phone.goto('http://127.0.0.1:4173/');
 await phone.getByTestId('run').click();
