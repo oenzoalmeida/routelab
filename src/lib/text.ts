@@ -23,7 +23,7 @@ export const ALGO_BLURB: Record<AlgorithmId, string> = {
   bfs: 'Explora por camadas e minimiza o número de arestas. Ignora os pesos.',
   dfs: 'Aprofunda um ramo por vez. Encontra um caminho, sem garantia de ser curto ou barato.',
   dijkstra: 'Menor custo com pesos não negativos. Fecha sempre o vértice mais barato da fronteira.',
-  astar: 'Dijkstra guiado por uma heurística de distância no plano. Mesmo custo mínimo, menos expansões.',
+  astar: 'Dijkstra guiado por uma heurística de distância no plano. Mesmo custo mínimo; o ganho de expansões depende do grafo.',
   'bellman-ford': 'Aceita pesos negativos e detecta ciclos negativos alcançáveis. Mais lento: O(V·E).',
 };
 
