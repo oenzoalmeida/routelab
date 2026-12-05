@@ -199,3 +199,83 @@ describe('passos e estatísticas', () => {
     for (const o of out) expect(o.stats.timeMs).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe('regressões do refinamento final', () => {
+  it('Bellman-Ford mede passagens, não vértices expandidos', () => {
+    const r = bellmanFord(diamond, 'A', 'D');
+    expect(r.stats.expanded).toBe(0);
+    expect(r.stats.passes).toBeGreaterThan(0);
+    expect(r.stats.relaxations).toBeGreaterThan(0);
+  });
+
+  it('Dijkstra, BFS, DFS e A* não têm passagens', () => {
+    for (const run of [dijkstra, bfs, dfs, astar]) {
+      expect(run(diamond, 'A', 'D').stats.passes).toBeUndefined();
+    }
+  });
+
+  it('gravação de passos respeita o limite de segurança e sinaliza o corte', () => {
+    // Pior caso do Bellman-Ford com arestas agrupadas por origem: o caminho desce na ordem
+    // contrária à dos grupos, então cada passagem só propaga uma melhora.
+    const n = 150;
+    const ns: [string, number, number][] = Array.from({ length: n }, (_, i) => [`n${i}`, i * 10, 0]);
+    const es: [string, string, number][] = [];
+    for (let i = 1; i < n; i++) es.push([`n${i}`, `n${i - 1}`, 1]);
+    for (let i = 0; i + 2 < n; i++) es.push([`n${i}`, `n${i + 2}`, 50]);
+    const g = mk(true, ns, es);
+    const r = bellmanFord(g, `n${n - 1}`, 'n0', { trace: true });
+    expect(r.steps.length).toBeLessThanOrEqual(10000);
+    expect(r.stepsTruncated).toBe(true);
+    expect(r.found).toBe(true);
+    expect(r.cost).toBe(n - 1);
+  });
+
+  it('sem corte, stepsTruncated fica ausente', () => {
+    const r = dijkstra(diamond, 'A', 'D', { trace: true });
+    expect(r.stepsTruncated).toBeUndefined();
+  });
+
+  it('A* informa a escala aplicada à heurística', () => {
+    const r = astar(diamond, 'A', 'D');
+    expect(r.heuristicScale).toBeGreaterThan(0);
+    const r0 = astar(diamond, 'A', 'D', { heuristic: 'none' });
+    expect(r0.heuristicScale).toBe(0);
+  });
+
+  it('ciclo negativo desconectado não afasta o resultado nem liga o aviso', () => {
+    const g = mk(
+      true,
+      [['S', 0, 0], ['T', 100, 0], ['X', 0, 100], ['Y', 50, 100]],
+      [['S', 'T', 3], ['X', 'Y', -2], ['Y', 'X', 1]],
+    );
+    const r = bellmanFord(g, 'S', 'T');
+    expect(r.negativeCycle).toBe(false);
+    expect(r.found).toBe(true);
+    expect(r.cost).toBe(3);
+  });
+
+  it('ciclo negativo alcançável sem influência sobre o destino: avisa e entrega o custo', () => {
+    const g = mk(
+      true,
+      [['S', 0, 0], ['A', 50, 0], ['B', 100, 50], ['T', 200, 0]],
+      [['S', 'A', 1], ['A', 'B', -3], ['B', 'A', 1], ['S', 'T', 5]],
+    );
+    const r = bellmanFord(g, 'S', 'T');
+    expect(r.negativeCycle).toBe(true);
+    expect(r.found).toBe(true);
+    expect(r.cost).toBe(5);
+    expect(r.guaranteesOptimal).toBe(true);
+  });
+
+  it('ciclo negativo que compromete o destino: sem custo mínimo', () => {
+    const g = mk(
+      true,
+      [['S', 0, 0], ['A', 50, 0], ['B', 100, 50], ['T', 200, 0]],
+      [['S', 'A', 1], ['A', 'B', -3], ['B', 'A', 1], ['B', 'T', 2]],
+    );
+    const r = bellmanFord(g, 'S', 'T');
+    expect(r.negativeCycle).toBe(true);
+    expect(r.found).toBe(false);
+    expect(r.guaranteesOptimal).toBe(false);
+  });
+});
