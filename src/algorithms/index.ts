@@ -49,6 +49,8 @@ export function compareAll(
 ): RunResult[] {
   const repeats = Math.max(1, options.repeats ?? 5);
   return ALGORITHMS.map((a) => {
+    // Aquecimento: uma execução fora da medição, para amortecer custos de primeira vez do motor JS.
+    a.run(graph, source, target, { heuristic: options.heuristic });
     const first = a.run(graph, source, target, { heuristic: options.heuristic });
     const times = [first.stats.timeMs];
     for (let i = 1; i < repeats; i++) {
