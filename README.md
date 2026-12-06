@@ -2,7 +2,7 @@
 
 Laboratório interativo para montar grafos, calcular rotas e comparar algoritmos. Você desenha vértices e arestas (direcionadas ou não, com peso de distância, tempo ou custo), escolhe origem e destino e vê BFS, DFS, Dijkstra, A* e Bellman-Ford rodando passo a passo, com contadores de trabalho e tempo.
 
-No ar: https://routelab-self.vercel.app
+No ar: https://routelab-c6r.pages.dev
 
 ![Laboratório com o Dijkstra em execução](docs/screenshots/depois/01-laboratorio-dijkstra-passo-a-passo.png)
 
