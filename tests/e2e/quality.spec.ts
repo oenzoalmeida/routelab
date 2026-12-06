@@ -79,9 +79,17 @@ test.describe('Responsividade', () => {
 });
 
 test.describe('Segurança e desempenho', () => {
-  test('a CSP do vercel.json não gera violações e não há recursos externos', async ({ page }) => {
+  test('a CSP do vercel.json não gera violações e não há recursos externos', async ({ page, baseURL }) => {
     const external: string[] = [];
-    page.on('request', (r) => { if (!r.url().startsWith('http://127.0.0.1')) external.push(r.url()); });
+    // "Local" é a origem servida: 127.0.0.1 no CI, ou a URL pública quando a suíte roda contra um deploy
+    // (E2E_BASE_URL). Antes o teste fixava http://127.0.0.1 e marcava os próprios arquivos do app como
+    // externos ao rodar contra o pages.dev; a cobertura é a mesma: qualquer origem diferente falha.
+    const local = new URL(baseURL ?? 'http://127.0.0.1:4173').origin;
+    page.on('request', (r) => {
+      const u = r.url();
+      if (!u.startsWith('http')) return;
+      if (new URL(u).origin !== local) external.push(u);
+    });
     const violations = await open(page);
     await runAndFinish(page);
     await page.getByTestId('tab-compare').click();
